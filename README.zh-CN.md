@@ -178,6 +178,8 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
   图片源文件上限为 64 MiB，解码帧上限为 128 MiB。
 - 在终端旁浏览本地文件并执行 Git 操作。
 - 复制 WSL 与 SSH 标签时保留已知工作目录。
+- 在主机页保存 `serial:COM3,115200,8N1` 或 `serial:/dev/ttyUSB0,9600,7E2`
+  这样的地址，再打开保存的条目即可连接串口终端。
 - 本地 OSC 8 文件链接的标识符被 UTF-8 `0x9C` 碰撞破坏后仍可使用，并在硬换行后保留
   显式的链接身份。
 
@@ -197,6 +199,9 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
   适配器随应用提供。
 - 通知跟随来源窗格，点击即可返回对应终端。
 - 新增对 Command Code 的识别，与其他 Agent CLI 并列，支持恢复与分叉。
+- 新增对 DeepSeek Harness（`dsh`）的识别，显示独立图标，并可按保存的会话 ID 恢复。
+  完成通知需要外部安装的 DSH 插件：开启 `ai_hooks_dsh=1`，由插件以 Claude 风格 JSON
+  载荷调用 `pebrel-hook dsh`。
 - Agent 可通过 `pane.notify` 主动提醒：触发已配置的响铃，并把消息送到通知中心，例如
   需要触碰 SSH 密钥时。
 - 已捕获的 Claude Code 与 Codex 回答可在阅读器中打开，支持 Markdown、公式、原文和本地图片预览。
@@ -229,6 +234,8 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
 - Pebrel 处于前台时，macOS 的提醒也会进入通知中心，而不只显示应用内提示。
 - 用 `pebrel --new-instance` 启动独立的桌面进程：共用你的设置，且不影响常驻实例和
   已保存的会话。
+- 外观设置折叠在一个设置项下：点击父项可收起或重新展开子项，每个子项只显示自己的页面。
+  设置壁纸后，侧栏与正文共用同一张经过缓存的模糊图，设置页另有独立的 Mica 纹理。
 
 <p align="center">
   <img src="docs/screenshots/native-math-rendering.png" alt="原生公式排版" width="1040" />

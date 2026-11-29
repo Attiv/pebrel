@@ -212,6 +212,9 @@ discover candidates from the current environment without matching prior commands
   are limited to 64 MiB and decoded frames to 128 MiB.
 - Local file browsing and Git actions alongside your terminals.
 - Duplicated WSL and SSH tabs retain their known working directory.
+- Open a serial port as a desktop terminal pane. Save an address such as
+  `serial:COM3,115200,8N1` or `serial:/dev/ttyUSB0,9600,7E2` in the host library,
+  then open the saved entry.
 - Local OSC 8 file links keep working when their identifier is corrupted by a UTF-8
   `0x9C` collision, and retain their explicit identity across hard wraps.
 
@@ -235,6 +238,10 @@ discover candidates from the current environment without matching prior commands
   without changing the agent's main model; their adapters are bundled.
 - Notifications follow their source pane; clicking one returns you to that terminal.
 - Command Code is recognized alongside the other agent CLIs, including resume and fork.
+- DeepSeek Harness (`dsh`) is recognized alongside the other agent CLIs with its own
+  logo, and resumes a saved session by ID. Completion hooks require a separately
+  installed DSH plugin: enable `ai_hooks_dsh=1` and let it call `pebrel-hook dsh`
+  with a Claude-style JSON payload.
 - Agents can raise a notification themselves through `pane.notify`: the configured bell
   plays and the message reaches the notification center, for example when an SSH key
   needs a touch.
@@ -279,6 +286,9 @@ discover candidates from the current environment without matching prior commands
   macOS, instead of only the in-app toast.
 - Start a separate desktop process with `pebrel --new-instance`. It shares your
   settings and leaves the resident instance and the saved session untouched.
+- Appearance settings collapse under one settings entry: the parent reopens its
+  children, and each child shows only its own page. With a wallpaper set, the sidebar
+  and content blur the same cached image, and Settings uses its own Mica texture.
 
 <p align="center">
   <img src="docs/screenshots/native-math-rendering.png" alt="Native formula rendering" width="1040" />

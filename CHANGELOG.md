@@ -4,6 +4,102 @@ Every release entry is provided in English and Simplified Chinese.
 
 每个版本条目均同时提供英文和简体中文说明。
 
+## 2.6.3 - 2026-11-29
+
+### English
+
+This fork release aligns its package version with upstream Pebrel 2.6.3 and integrates the latest upstream main branch, including the 2.6.2 fixes. The changes below cover PowerShell startup and input, terminal reflow and erase behavior, SSH and SFTP transfers, Windows elevation and tray behavior, agent session recovery, and appearance. Fork features are preserved: AI command completion remains off by default, explicit AI commands keep priority over background predictions, tab titles can keep the local directory or SSH host, and automatic command output views can be turned off.
+
+This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+
+#### Added
+
+- Added DeepSeek Harness (`dsh`) alongside the other recognized agent CLIs, with its own logo and resume by saved session ID. Completion hooks need an externally installed DSH plugin: enable `ai_hooks_dsh=1` and have it call `pebrel-hook dsh` with a Claude-style JSON payload.
+- Added collapsible appearance settings. The parent entry reopens its children, and each child (terminal, cursor, interface, background) shows only its own page.
+
+#### Fixed
+
+- Fixed shell initialization under PowerShell strict mode so the profile prompt renders and the native editor accepts the next command.
+- Fixed cursor displacement and scrollback jumps after repeatedly changing the terminal width; the viewport stays on the content it displayed.
+- Fixed copying a selection from the source view of terminal results, preserving line endings, blank lines and indentation.
+- Fixed erasing from the top of the terminal to a cursor on the second row keeping the first row, and an oversized delete-character request removing text left of the cursor near the right edge.
+- Fixed SSH input waiting behind pipelined SFTP uploads, and native login to gateways that grant a single session channel or disconnect during the startup probe.
+- Fixed SFTP folder downloads and cross-host copies treating separate links to the same directory as a cycle.
+- Fixed automatic WSL hook setup selecting the wrong distribution, and Codex hooks being configured too late when first launched from a PowerShell pane.
+- Fixed `--hold` closing a terminal after its command exits, including a pane started from the command line, while preserving the configured startup directory.
+- Fixed Escape and Ctrl+C after enhanced keyboard requests in local Windows ConPTY sessions; direct SSH and other desktops keep their negotiated protocol.
+- Fixed the first terminal ignoring the configured startup directory in an isolated elevated launch, and elevated windows discarding background sessions on close or opening an extra pane when woken.
+- Fixed PowerShell environment assignments rewriting commands and expressions as literal strings.
+- Fixed newly installed Windows sessions inheriting the installer's Redirection Guard and rejecting ordinary-user junctions or symbolic links.
+- Fixed Windows tray registration after Explorer recreates the taskbar, and the tray menu and tooltip using text outside Pebrel's display language.
+- Fixed restoring Claude Code sessions with the permission mode reported by their hooks, including bypass mode.
+- Fixed Codex TUI sessions marked `source=vscode` being rejected, thread switches inside a pane going unnoticed, and `/new` restoring the previous conversation.
+- Fixed Shift+Home and Shift+End in a local PowerShell prompt, and `ls Env:` reporting timestamp errors for environment and other non-file provider objects.
+- Fixed splits falling back to the engine default shell when an imported terminal profile is the configured default.
+- Fixed delegated tasks losing the final answer, returning the previous turn's reply, or leaving the prompt in the terminal editor after the agent changed keyboard mode.
+- Fixed local OMP sessions losing their task title after a redraw, and CodeBuddy panes reopening without their native transcript or an independent local web port.
+- Fixed regular Wayland windows using the compositor's decorations instead of Pebrel's own chrome, and macOS fullscreen losing the app chrome.
+- Fixed inline math wrapping and alt-screen overlays reporting false reflow barriers.
+
+#### Improved
+
+- Improved wallpaper composition with a shared window background and a bounded cached blur behind the sidebar and content, including a separate Mica texture for Settings and clean blur edges.
+- Improved Windows hook commands to prefer PowerShell 7 from PATH or known installation locations, with Windows PowerShell as fallback.
+
+### 中文
+
+本定制分支把包版本对齐到上游 Pebrel 2.6.3，并整合了上游 main 分支的最新代码，包含 2.6.2 的修复。下面的改动覆盖 PowerShell 启动与输入、终端重排与擦除、SSH 与 SFTP 传输、Windows 提权与托盘、Agent 会话恢复以及外观设置。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测，标签标题可保留本地目录名或 SSH 主机名，命令输出自动视图可以关闭。
+
+本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+
+#### 新增
+
+- 新增对 DeepSeek Harness（`dsh`）的识别，与其他 Agent CLI 并列，显示独立图标并可按保存的会话 ID 恢复。完成通知需要外部安装的 DSH 插件：开启 `ai_hooks_dsh=1`，由插件以 Claude 风格 JSON 载荷调用 `pebrel-hook dsh`。
+- 新增可折叠的外观设置。父项可收起并重新展开子项，每个子项（终端、光标、界面、背景）只显示自己的页面。
+
+#### 修复
+
+- 修复 PowerShell 启用严格模式时初始化失败的问题，启动后会显示配置文件的提示符，原生编辑器可以接收下一条命令。
+- 修复反复调整终端宽度时光标错行、回看位置跳动的问题；视口会停留在原先显示的内容上。
+- 修复终端结果原文视图的选中复制，复制的片段保留原换行、空行和缩进。
+- 修复光标在第二行时，从屏幕开头擦除到光标却保留第一行的问题，以及靠近终端右侧时删除过多字符会误删光标左侧内容的问题。
+- 修复慢速连接上进行 SFTP 上传时 SSH 终端输入长时间等待的问题，以及原生 SSH 登录到仅允许一个会话通道、或探测时会断开连接的网关时失败的问题。
+- 修复 SFTP 下载目录和跨主机复制时，把分别指向同一目录的链接误判为循环的问题。
+- 修复按 ID 启动 WSL 或执行管理命令时自动 Hook 写入错误发行版的问题，以及在 PowerShell 窗格中首次运行 WSL 里的 Codex 时完成通知钩子配置过晚的问题。
+- 修复 `--hold` 在命令退出后仍关闭终端的问题，包含从命令行启动的窗格，并保留配置的启动目录。
+- 修复 Windows 本地 ConPTY 会话在增强键盘请求后 Escape、Ctrl+C 失效的问题；直接 SSH 和其他桌面系统继续使用各自协商的键盘协议。
+- 修复管理员隔离启动时首个终端忽略配置启动目录的问题，以及管理员窗口关闭时丢失后台会话、唤醒隐藏工作区时额外创建窗格的问题。
+- 修复 PowerShell 环境变量赋值把命令和表达式改写为字面字符串的问题。
+- 修复 Windows 安装后启动的会话继承安装器 Redirection Guard，导致普通用户 junction 或符号链接访问失败的问题。
+- 修复 Explorer 重建任务栏后 Windows 托盘图标未重新注册的问题，以及托盘菜单与提示文字未使用 Pebrel 界面语言的问题。
+- 修复 Claude Code 恢复时丢失 Hook 已报告权限模式的问题，包括 bypass 模式。
+- 修复原生身份探测拒绝标记为 `source=vscode` 的 Codex TUI 会话、窗格内切换的对话未被跟随，以及 `/new` 后恢复旧对话的问题。
+- 修复本地 PowerShell 提示符下 Shift+Home、Shift+End 无法选择文字的问题，以及 `ls Env:` 对非文件 provider 对象读取文件时间而报错的问题。
+- 修复已将导入终端配置设为默认 Shell，分屏却回退到引擎默认 Shell 的问题。
+- 修复窗格委派的任务丢失最终答复、返回上一轮答复，以及 Agent 切换键盘模式后回车未提交、指令留在输入框的问题。
+- 修复本地 OMP 会话在重绘后丢失任务标题的问题，以及 CodeBuddy 窗格恢复时缺少原生记录或无法获得独立本地 Web 端口的问题。
+- 修复 Wayland 下普通窗口使用合成器装饰而非 Pebrel 自绘标题栏的问题，以及 macOS 全屏丢失应用外框的问题。
+- 修复行内数学公式换行与备用屏幕浮层误报重排边界的问题。
+
+#### 改进
+
+- 改进壁纸合成：统一整窗背景，侧栏与正文复用同一张有界缓存的模糊图，设置页使用独立的 Mica 纹理，并修掉模糊边缘漏底。
+- 改进 Windows Hook 命令：优先使用 PATH 或常见安装位置中的 PowerShell 7，缺失时回退 Windows PowerShell。
+
+### Contributors
+
+Release preparation by [Attiv](https://github.com/Attiv).
+
+发布准备：[Attiv](https://github.com/Attiv)。
+
+### SHA256
+
+- `Pebrel-v2.6.3-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.3-windows-x64.zip`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.3-windows-x64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.3-windows-arm64.zip`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.3-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+
 ## 2.6.1 - 2026-11-20
 
 ### English
