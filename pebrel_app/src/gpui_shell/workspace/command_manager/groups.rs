@@ -1,6 +1,7 @@
 //! Command organization UI; persistence remains in `saved_commands`.
 
 use super::*;
+use crate::gpui_shell::theme::selection_glass;
 use crate::i18n::Message;
 use crate::saved_commands::{BUILTIN_GROUP_ID, is_system_group, system_groups};
 use gpui::{Anchor, AnyElement, DismissEvent, Point, anchored, deferred};
@@ -223,6 +224,7 @@ impl NebulaWorkspace {
         let active = cx.theme().list_active;
         let muted = cx.theme().muted_foreground;
         let selected = index == self.command_manager_selection.cursor;
+        let glass = selection_glass(cx);
         // The shared builtin folder exposes the clear-builtins action; virtual
         // platform catalogues and unknown system groups never offer deletion.
         let delete_id = (!is_system_group(&id) || id == BUILTIN_GROUP_ID).then(|| id.clone());
@@ -247,6 +249,12 @@ impl NebulaWorkspace {
             .role(gpui::Role::Button)
             .aria_label(name.clone())
             .when(selected, |row| row.bg(active))
+            .when_some(
+                glass,
+                |row, glass| {
+                    if selected { glass.apply(row) } else { glass.reserve(row) }
+                },
+            )
             .when(!selected, |row| row.hover(move |row| row.bg(hover)))
             .active(move |row| row.bg(active))
             .drag_over::<CommandDrag>(move |row, _, _, _| row.bg(active))

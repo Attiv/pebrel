@@ -427,6 +427,7 @@ pub struct TerminalView {
     error: Option<String>,
     exited: Option<String>,
     retain_failed_session: bool,
+    hold_on_exit: bool,
     /// 滚动条拖拽中：按下时记下的「指针在拇指内的 y 偏移」，拖动全程据此
     /// 反算 `display_offset`，拇指不会在按下那一刻跳到指针中心。
     scrollbar_drag: Option<f32>,
@@ -831,7 +832,7 @@ impl TerminalView {
             // 退出码接到「上一条命令失败」的未读徽章上（⚠ 三角）；`Some(0)` 与
             // `None`（没带退出码的 133;D）都算过关。记在下面那道 barrier 之后：
             // 属于上一轮/初始化的那个边沿不能改写徽章。
-            TermEvent::CommandDone { exit_code } => {
+            TermEvent::CommandDone { exit_code, empty_prompt_zone } => {
                 // 新 PTY 初始化提示符也可能先发一个 CommandDone。Runtime
                 // 文本还在等待回显 barrier 时，这个边沿属于上一轮/初始化，
                 // 不能清掉尚未发送的 Enter 或把新请求提前投影成 idle。
@@ -841,14 +842,8 @@ impl TerminalView {
                 {
                     return;
                 }
-                // OMP redraws each user message with OSC 133;B, C, D;0. Its
-                // native session-end hook and local process probe own CLI exit.
-                if exit_code == Some(0)
-                    && self.running_program.as_deref() == Some("omp")
-                    && self.agent_activity.hook_seen()
-                    && self.suggest.suggest_env.is_this_machine()
-                    && self.session.as_ref().is_some_and(|session| session.shell_pid != 0)
-                {
+                // OMP emits a successful command boundary when it paints a user message.
+                if empty_prompt_zone && self.local_omp_foreground() {
                     return;
                 }
                 self.finish_foreground_command(exit_code, cx);
@@ -1419,6 +1414,25 @@ impl TerminalView {
         }
     }
 
+    fn powershell_owns_line_selection(&self) -> bool {
+        if self.ssh_destination.is_some() || !self.suggest.suggest_env.is_this_machine() {
+            return false;
+        }
+        if self.running_program.is_some() || self.command_running && !self.command_running_disproved
+        {
+            return false;
+        }
+        if let Some(token) = self.suggest.completion_context.current_shell_token() {
+            return token.starts_with("pwsh:");
+        }
+        self.exec_context.as_ref().and_then(|context| context.shell_program()).is_some_and(
+            |program| {
+                use pebrel_completions::command_context::ShellSyntax;
+                ShellSyntax::for_program(program) == ShellSyntax::PowerShell
+            },
+        )
+    }
+
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         // 搜索输入具有独立焦点，祖先终端不得再次把同一按键写入 PTY。
         if !self.focus_handle.is_focused(window) {
@@ -1516,12 +1530,17 @@ impl TerminalView {
         }
 
         // 回滚快捷键（对齐旧壳默认绑定，仅主屏）：Shift+PageUp/PageDown
-        // 翻页、Shift+Home/End 到顶/到底；备用屏下不拦截，交给编码器
+        // 翻页、Shift+Home/End 到顶/到底。PowerShell 提示符用后者选区；备用屏交给编码器
         // 把带修饰的键序发给应用（less 自己处理 Shift+PageUp）。
         if mods.shift && !mods.control && !mods.alt && !mode.contains(TermMode::ALT_SCREEN) {
             let scroll = match ks.key.as_str() {
                 "pageup" => Some(Scroll::PageUp),
                 "pagedown" => Some(Scroll::PageDown),
+                "home" | "end"
+                    if !mode.contains(TermMode::VI) && self.powershell_owns_line_selection() =>
+                {
+                    None
+                },
                 "home" => Some(Scroll::Top),
                 "end" => Some(Scroll::Bottom),
                 _ => None,
