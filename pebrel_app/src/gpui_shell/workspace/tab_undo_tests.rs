@@ -288,6 +288,7 @@ fn undo_uses_existing_ai_resume_preference_without_replaying_arbitrary_tasks(
             source: "codex".into(),
             session_id: Some("saved-undo-fixture".into()),
             session_file: None,
+            permission_mode: None,
         };
         cx.update(|window, cx| {
             fixture.workspace.update(cx, |workspace, cx| {
