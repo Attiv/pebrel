@@ -187,11 +187,10 @@ mod startup_tests {
     #[cfg(feature = "gpui-test-support")]
     #[gpui::test]
     fn cli_hold_reaches_the_initial_pane_after_successful_exit(cx: &mut gpui::TestAppContext) {
-        use crate::gpui_shell::settings_fixture::{SettingsBytesGuard, lock_theme_studio};
+        use crate::gpui_shell::settings_fixture::SettingsBytesGuard;
         use clap::Parser as _;
         use pebrel_terminal::event::Event;
 
-        let _lock = lock_theme_studio();
         let _settings = SettingsBytesGuard::capture();
         let options = crate::cli::Options::try_parse_from([
             "pebrel",
@@ -204,7 +203,9 @@ mod startup_tests {
         let terminal_options = options.window_options.terminal_options;
         let (_, ai_events) = std::sync::mpsc::channel();
         let (_, shell_events) = std::sync::mpsc::channel();
-        transfer_tests::initialize_test(cx);
+        // `initialize_test` already holds the fixture lock for this test's duration;
+        // taking it again here would deadlock the non-reentrant mutex.
+        let _fixture = transfer_tests::initialize_test(cx);
         let (workspace, terminal, _receiver) = cx.update(|cx| {
             open_initial_window(
                 cx,

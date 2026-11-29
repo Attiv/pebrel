@@ -88,7 +88,7 @@ mod tests {
     use super::super::transfer_tests::{initialize_test, open_test_window};
     use super::*;
     use crate::config::ui_config::Program;
-    use crate::gpui_shell::settings_fixture::{SettingsBytesGuard, lock_theme_studio};
+    use crate::gpui_shell::settings_fixture::SettingsBytesGuard;
     use crate::session::LaunchSession;
 
     fn configure(behavior: &str) {
@@ -120,10 +120,11 @@ mod tests {
 
     #[gpui::test]
     fn elevated_hold_is_scoped_to_each_forwarded_pane(cx: &mut gpui::TestAppContext) {
-        let _lock = lock_theme_studio();
+        // `initialize_test` already holds the fixture lock for this test's duration;
+        // taking it again here would deadlock the non-reentrant mutex.
+        let _fixture = initialize_test(cx);
         let _settings = SettingsBytesGuard::capture();
         configure("use_any_existing");
-        initialize_test(cx);
         let directory = tempfile::tempdir().unwrap();
         cx.update(|cx| {
             let (_, workspace) = open_test_window(cx, 0);
