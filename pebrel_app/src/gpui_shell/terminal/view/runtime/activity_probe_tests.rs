@@ -78,7 +78,7 @@ fn pending_runtime_submit_and_cold_recovery_survive_early_process_absence(cx: &m
         view.command_started = started;
         view.reconcile_shell_activity(cx);
         assert!(!view.activity_probe_pending);
-        view.apply_activity_evidence(started, 4242, None, Ok(empty()), cx);
+        view.apply_activity_evidence(started, 4242, None, None, Ok(empty()), cx);
         assert!(view.pending_runtime_submit.is_some(), "deferred Enter must stay armed");
         assert_eq!(view.running_program.as_deref(), Some("antigravity"));
         assert_eq!(view.session_agent(), Some(saved.clone()));
@@ -98,7 +98,7 @@ fn pending_runtime_submit_and_cold_recovery_survive_early_process_absence(cx: &m
         // An empty probe at 15s (< 30s cold-recovery grace) must not prematurely
         // declare the recovery exited.
         view.runtime_submit_sent_at = Some(Instant::now() - Duration::from_secs(15));
-        view.apply_activity_evidence(started, 4242, None, Ok(empty()), cx);
+        view.apply_activity_evidence(started, 4242, None, None, Ok(empty()), cx);
         assert_eq!(view.running_program.as_deref(), Some("antigravity"));
         assert_eq!(view.session_agent(), Some(saved.clone()));
         assert!(view.recovery_pending());
@@ -111,9 +111,9 @@ fn pending_runtime_submit_and_cold_recovery_survive_early_process_absence(cx: &m
             child_present: true,
             busy: true,
         };
-        view.apply_activity_evidence(started, 4242, None, Ok(running), cx);
+        view.apply_activity_evidence(started, 4242, None, None, Ok(running), cx);
         assert!(view.command_child_observed);
-        view.apply_activity_evidence(started, 4242, None, Ok(empty()), cx);
+        view.apply_activity_evidence(started, 4242, None, None, Ok(empty()), cx);
         assert!(view.running_program.is_none());
         assert!(view.can_retry_recovery());
         assert_eq!(view.session_agent(), Some(saved.clone()));
@@ -124,7 +124,7 @@ fn pending_runtime_submit_and_cold_recovery_survive_early_process_absence(cx: &m
         let started = view.command_started;
         view.runtime_submit_sent_at =
             Some(Instant::now() - COLD_RECOVERY_AGENT_EXIT_GRACE - Duration::from_secs(1));
-        view.apply_activity_evidence(started, 4242, None, Ok(empty()), cx);
+        view.apply_activity_evidence(started, 4242, None, None, Ok(empty()), cx);
         assert!(view.running_program.is_none());
         assert!(view.can_retry_recovery());
 

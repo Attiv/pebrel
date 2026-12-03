@@ -285,6 +285,8 @@ fn undo_uses_existing_ai_resume_preference_without_replaying_arbitrary_tasks(
         pebrel_settings::persist_keys(&[("resume_ai", (if resume_ai { "1" } else { "0" }).into())])
             .unwrap();
         let agent = crate::session::AgentSession {
+            launch_options: None,
+            codex_profile: None,
             source: "codex".into(),
             session_id: Some("saved-undo-fixture".into()),
             session_file: None,
