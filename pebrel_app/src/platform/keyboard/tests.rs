@@ -143,7 +143,11 @@ fn write_input_through_pty(pty: &mut tty::Pty, directory: &Path, mut input: &[u8
     }
 }
 
-fn write_input(writer: &mut impl Write, mut input: &[u8], timeout: Duration) -> io::Result<()> {
+pub(crate) fn write_input(
+    writer: &mut impl Write,
+    mut input: &[u8],
+    timeout: Duration,
+) -> io::Result<()> {
     let deadline = Instant::now() + timeout;
     while !input.is_empty() {
         match writer.write(input) {

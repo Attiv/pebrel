@@ -76,6 +76,7 @@ pub fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         | "ui_font_family"
         | "scrollbar_visibility"
         | "ligatures"
+        | crate::TextAntialiasing::KEY
         | "cursor_shape"
         | "cursor_motion"
         | "accept"
@@ -103,7 +104,8 @@ pub fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         | "command_ai_right_source"
         | "command_ai_provider_id"
         | "command_ai_model"
-        | "quick_terminal_hotkey" => String,
+        | "quick_terminal_hotkey"
+        | "window_toggle_hotkey" => String,
         _ => return None,
     })
 }

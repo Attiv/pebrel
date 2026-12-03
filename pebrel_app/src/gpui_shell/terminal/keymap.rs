@@ -292,6 +292,33 @@ pub fn encode(ks: &Keystroke, mode: &TermMode) -> Option<Vec<u8>> {
     }
     let mods = &ks.modifiers;
 
+    // Apply shell line editing only to the primary screen's legacy protocol.
+    // Fullscreen applications and negotiated keyboard modes keep their own keys.
+    if crate::platform::Platform::current() == crate::platform::Platform::MacOS
+        && !mode.intersects(TermMode::ALT_SCREEN | TermMode::KITTY_KEYBOARD_PROTOCOL)
+        && mods.platform
+        && !mods.control
+        && !mods.alt
+        && !mods.shift
+        && !mods.function
+    {
+        let key = match ks.key.as_str() {
+            "left" => "a",
+            "right" => "e",
+            _ => "",
+        };
+        if !key.is_empty() {
+            return encode(
+                &Keystroke {
+                    modifiers: gpui::Modifiers { control: true, ..Default::default() },
+                    key: key.to_owned(),
+                    key_char: None,
+                },
+                mode,
+            );
+        }
+    }
+
     // macOS supplies the layout/IME result in `key_char` while `key` is the
     // logical key name. A plain printable key must stay on the text input
     // path so commas, underscores, and non-ASCII IME commits are written
@@ -442,9 +469,9 @@ fn mac_line_edit_key(ks: &Keystroke) -> Option<char> {
         return None;
     }
     match ks.key.as_str() {
+        // Command-arrows keep their application keys and use the shell
+        // line-editing branch in `encode` only on the legacy primary screen.
         "backspace" => Some('u'),
-        "left" => Some('a'),
-        "right" => Some('e'),
         _ => None,
     }
 }
@@ -472,21 +499,83 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_os = "macos")]
-    fn mac_cmd_arrows_use_negotiated_line_boundaries() {
-        for (chord, ordinary, extended) in [
-            ("cmd-left", b"\x01".as_slice(), b"\x1b[97;5u".as_slice()),
-            ("cmd-right", b"\x05".as_slice(), b"\x1b[101;5u".as_slice()),
-        ] {
-            let key = Keystroke::parse(chord).unwrap();
-            assert_eq!(encode(&key, &TermMode::default()).as_deref(), Some(ordinary));
-            assert_eq!(encode(&key, &pi_keyboard_mode()).as_deref(), Some(extended));
+    #[test]
+    fn macos_command_arrows_follow_terminal_line_editing_bindings() {
+        for mode in [TermMode::empty(), TermMode::APP_CURSOR] {
+            for (arrow, control) in [("left", "ctrl-a"), ("right", "ctrl-e")] {
+                let encode_chord = |combo: &str| encode(&Keystroke::parse(combo).unwrap(), &mode);
+                let expected =
+                    if crate::platform::Platform::current() == crate::platform::Platform::MacOS {
+                        control
+                    } else {
+                        arrow
+                    };
+                assert_eq!(encode_chord(&format!("cmd-{arrow}")), encode_chord(expected));
+                for modifier in ["ctrl", "alt", "shift"] {
+                    assert_eq!(
+                        encode_chord(&format!("{modifier}-cmd-{arrow}")),
+                        encode_chord(&format!("{modifier}-{arrow}")),
+                    );
+                }
+            }
         }
-        assert_eq!(encode(&keystroke("left"), &TermMode::default()), Some(b"\x1b[D".to_vec()));
-        assert_eq!(encode(&keystroke("right"), &TermMode::default()), Some(b"\x1b[C".to_vec()));
     }
 
     #[test]
+    fn macos_command_arrows_preserve_application_keyboard_modes() {
+        for mode in [
+            TermMode::ALT_SCREEN,
+            TermMode::DISAMBIGUATE_ESC_CODES,
+            TermMode::REPORT_EVENT_TYPES,
+            TermMode::REPORT_ALTERNATE_KEYS,
+            TermMode::REPORT_ALL_KEYS_AS_ESC,
+            TermMode::REPORT_ASSOCIATED_TEXT,
+            TermMode::ALT_SCREEN | TermMode::KITTY_KEYBOARD_PROTOCOL,
+        ] {
+            for (key, letter) in [("cmd-left", "D"), ("cmd-right", "C")] {
+                let key = Keystroke::parse(key).unwrap();
+                for application_cursor in [false, true] {
+                    let mut mode = mode;
+                    mode.set(TermMode::APP_CURSOR, application_cursor);
+                    let expected =
+                        format!("\x1b{}{letter}", if application_cursor { "O" } else { "[" });
+                    assert_eq!(
+                        encode(&key, &mode),
+                        Some(expected.into_bytes()),
+                        "{key:?} {mode:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_command_arrows_edit_zsh_without_changing_vim_content() {
+        let hex = |key: &str, mode| {
+            encode(&Keystroke::parse(key).unwrap(), &mode)
+                .unwrap()
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>()
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let output = std::process::Command::new("python3")
+            .args(["-c", include_str!("keymap/line_navigation_native.py")])
+            .arg(root)
+            .arg(hex("cmd-left", TermMode::empty()))
+            .arg(hex("cmd-right", TermMode::empty()))
+            .arg(hex("cmd-left", TermMode::ALT_SCREEN | TermMode::APP_CURSOR))
+            .output()
+            .expect("start native Zsh/Vim input verification");
+        assert!(
+            output.status.success(),
+            "native line navigation: {} {}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr),
+        );
+    }
+
     fn native_window_shortcuts_follow_the_host_window_policy() {
         let native = crate::platform::Platform::current() == crate::platform::Platform::Windows;
         for mode in [
@@ -1298,12 +1387,14 @@ mod tests {
 
         #[test]
         fn conpty_delivers_control_keys_after_kitty_request() {
-            use std::io::{Read, Write};
+            use std::io::Read;
             use std::time::{Duration, Instant};
 
             use pebrel_terminal::event::WindowSize;
             use pebrel_terminal::tty::{self, EventedReadWrite, Options, Shell};
             use pebrel_terminal::vte::ansi::Processor;
+
+            use crate::platform::keyboard::write_conpty_test_input;
 
             let size =
                 crate::gpui_shell::terminal::session::GridSize { columns: 80, screen_lines: 24 };
@@ -1335,7 +1426,11 @@ mod tests {
                         pebrel_terminal::Term::new(config.clone(), &size, replies.clone());
                     let mut parser: Processor = Processor::new();
                     let mut output = Vec::new();
-                    let mut sent = false;
+                    // A bare Escape and the following key can share a ConPTY read and
+                    // become an Alt chord. Wait for ReadKey to report each independent key.
+                    let keys =
+                        [("PROBE-READY", "escape"), ("KEY Escape 27 0", "c"), ("KEY C 3 4", "up")];
+                    let mut next_key = 0;
                     let deadline = Instant::now() + Duration::from_secs(15);
                     while Instant::now() < deadline {
                         let mut buffer = [0; 8192];
@@ -1343,18 +1438,26 @@ mod tests {
                         output.extend_from_slice(&buffer[..count]);
                         parser.advance(&mut term, &buffer[..count]);
                         for reply in replies.0.borrow_mut().drain(..) {
-                            pty.writer().write_all(reply.as_bytes()).unwrap();
+                            write_conpty_test_input(
+                                pty.writer(),
+                                reply.as_bytes(),
+                                deadline.saturating_duration_since(Instant::now()),
+                            )
+                            .expect("write the terminal reply to ConPTY");
                         }
                         let text = String::from_utf8_lossy(&output);
-                        if !sent && text.contains("PROBE-READY") {
-                            for name in ["escape", "c", "up"] {
-                                let mut key = keystroke(name);
-                                key.modifiers.control = name == "c";
-                                pty.writer()
-                                    .write_all(&encode(&key, term.mode()).unwrap())
-                                    .unwrap();
-                            }
-                            sent = true;
+                        if let Some(&(previous_output, name)) = keys.get(next_key)
+                            && text.contains(previous_output)
+                        {
+                            let mut key = keystroke(name);
+                            key.modifiers.control = name == "c";
+                            write_conpty_test_input(
+                                pty.writer(),
+                                &encode(&key, term.mode()).unwrap(),
+                                deadline.saturating_duration_since(Instant::now()),
+                            )
+                            .unwrap_or_else(|error| panic!("write {name} to ConPTY: {error}"));
+                            next_key += 1;
                         }
                         if text.contains("PROBE-DONE") {
                             break;

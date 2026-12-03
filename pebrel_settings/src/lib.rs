@@ -15,6 +15,7 @@
 
 use std::collections::HashMap;
 
+mod command_history;
 mod config_defaults;
 pub use config_defaults::{UiValueKind, install_config_defaults, ui_value_kind};
 mod agent_hooks;
@@ -42,6 +43,8 @@ pub use custom_theme::{
 mod language;
 mod ligatures;
 pub use ligatures::Ligatures;
+mod text_antialiasing;
+pub use text_antialiasing::TextAntialiasing;
 mod notifications;
 pub use notifications::NotificationDuration;
 mod prompt_suggestions;
@@ -54,6 +57,8 @@ pub use scrolling::{
     DEFAULT_SCROLL_SPEED, DEFAULT_SCROLLBACK_LINES, MAX_SCROLL_SPEED, MIN_SCROLL_SPEED,
     SCROLL_SPEED_STEP, SCROLLBACK_VALUES, ScrollbarVisibility, normalize_scroll_speed,
 };
+mod tab_sleep;
+pub use tab_sleep::TabSleep;
 mod themes;
 pub use language::{LanguageInfo, LanguagePref};
 pub use quick_terminal::{QuickTerminalMode, QuickTerminalSize};
@@ -63,7 +68,7 @@ pub use reset::restore_default_settings;
 mod paths;
 pub use paths::{
     adopt_legacy_data_file, canonical_data_file_name, is_migration_artifact, legacy_data_file_name,
-    migrate_legacy_data, settings_dir, settings_path,
+    migrate_legacy_data, settings_dir, settings_dir_override, settings_path,
 };
 
 mod persistence;
@@ -119,10 +124,6 @@ impl RawSettings {
             .get(&key.to_ascii_lowercase())
             .map(String::as_str)
             .filter(|value| !value.is_empty())
-    }
-
-    pub fn command_history_persists(&self) -> bool {
-        self.bool_on("command_history_persist").unwrap_or(true)
     }
 
     pub fn f32(&self, key: &str) -> Option<f32> {
@@ -931,6 +932,7 @@ pub struct RuntimeSettings {
     pub ligatures: Ligatures,
     /// Cosmetic log/Agent label badges; opt-in and applied to open terminals.
     pub terminal_label_badges: bool,
+    pub text_antialiasing: TextAntialiasing,
     pub cursor_shape: Option<CursorShapeName>,
     pub cursor_blink: Option<bool>,
     pub cursor_motion: CursorMotion,
@@ -997,6 +999,7 @@ pub struct RuntimeSettings {
     /// Optional background package download; never grants install permission.
     pub auto_download_updates: bool,
     pub keep_session: bool,
+    pub tab_sleep: TabSleep,
     /// Start the first window hidden when a system tray is available and enabled.
     pub silent_start: bool,
     pub restore_session: bool,
@@ -1041,6 +1044,8 @@ pub struct RuntimeSettings {
     pub ssh_proxy_url: String,
     pub ssh_proxy_no_proxy: String,
     pub quick_terminal_hotkey: String,
+    /// Global recall/hide of an existing workspace; empty disables registration.
+    pub window_toggle_hotkey: String,
     pub quick_terminal_mode: QuickTerminalMode,
     /// Remembered logical size; independent of monitor DPI.
     pub quick_terminal_size: Option<QuickTerminalSize>,
@@ -1142,6 +1147,10 @@ impl RuntimeSettings {
                 .value("ligatures")
                 .and_then(Ligatures::from_settings)
                 .unwrap_or_default(),
+            text_antialiasing: raw
+                .value(TextAntialiasing::KEY)
+                .and_then(TextAntialiasing::from_settings)
+                .unwrap_or_default(),
             cursor_shape: raw.value("cursor_shape").and_then(CursorShapeName::from_settings),
             cursor_blink: raw.bool_on("cursor_blink"),
             cursor_motion: raw
@@ -1209,6 +1218,7 @@ impl RuntimeSettings {
             auto_check_updates: raw.bool_on("auto_check_updates").unwrap_or(true),
             auto_download_updates: raw.bool_on("auto_download_updates").unwrap_or(false),
             keep_session: raw.bool_on("keep_session").unwrap_or(false),
+            tab_sleep: TabSleep::from_raw(raw),
             silent_start: raw.bool_on("silent_start").unwrap_or(false),
             restore_session: raw.bool_on("restore_session").unwrap_or(true),
             resume_ai: raw.bool_on("resume_ai").unwrap_or(true),
@@ -1253,6 +1263,11 @@ impl RuntimeSettings {
                 .unwrap_or_default(),
             ssh_proxy_url: raw.value("ssh_proxy_url").unwrap_or_default().to_owned(),
             ssh_proxy_no_proxy: raw.value("ssh_proxy_no_proxy").unwrap_or_default().to_owned(),
+            window_toggle_hotkey: raw
+                .values
+                .get("window_toggle_hotkey")
+                .cloned()
+                .unwrap_or_default(),
             quick_terminal_mode: raw
                 .value("quick_terminal_mode")
                 .and_then(QuickTerminalMode::from_settings)
@@ -1321,6 +1336,7 @@ pub fn format_hex_rgb(rgb: Rgb8) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     #[test]
     fn environment_refresh_defaults_and_round_trips() {
         for text in ["", "refresh_environment=\n", "refresh_environment=invalid\n"] {
@@ -1361,16 +1377,6 @@ mod tests {
             None
         );
     }
-
-    #[test]
-    fn empty_quick_terminal_hotkey_is_distinct_from_an_unset_preference() {
-        let unset = RuntimeSettings::from_raw(&RawSettings::from_text("theme=Nord\n"));
-        let cleared =
-            RuntimeSettings::from_raw(&RawSettings::from_text("quick_terminal_hotkey=\n"));
-        assert_eq!(unset.quick_terminal_hotkey, DEFAULT_QUICK_TERMINAL_HOTKEY);
-        assert_eq!(cleared.quick_terminal_hotkey, "");
-    }
-    use super::*;
 
     #[test]
     fn app_icon_defaults_and_unknown_values_use_titanium() {

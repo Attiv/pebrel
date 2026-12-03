@@ -57,6 +57,15 @@ impl TerminalView {
             event.source == "codex" && event.session_file.is_none() && self.ai_session_from_probe;
         let target = event.session_id.as_ref().filter(|_| !keep_native_identity).map(|id| {
             crate::session::AgentSession {
+                launch_options: self
+                    .active_launch_options
+                    .as_ref()
+                    .and_then(|o| o.for_cli(&event.source)),
+                codex_profile: if event.source == "codex" {
+                    self.active_codex_profile.clone()
+                } else {
+                    None
+                },
                 permission_mode: (event.source == "claude")
                     .then_some(event.permission_mode)
                     .flatten()
@@ -132,6 +141,7 @@ impl TerminalView {
             self.input_protocol_owner_exited();
             self.clear_foreground_agent_state(cx);
         } else {
+            self.command_child_observed = true;
             self.running_program = Some(event.source.clone());
             if let Some(id) = event.session_id.as_deref().filter(|_| !keep_native_identity) {
                 self.ai_session_from_probe = false;
@@ -203,7 +213,7 @@ impl TerminalView {
         }
         self.reconcile_shell_activity(cx);
         self.on_native_cmd_prompt(cx);
-        self.probe_missing_codex_session(cx);
+        self.probe_missing_ai_session(cx);
         let Some(session) = &self.session else { return };
         let (prompt_restored, screen) = {
             let term = session.term.lock();
