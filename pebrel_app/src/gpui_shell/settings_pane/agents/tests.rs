@@ -168,6 +168,45 @@ fn configuration_without_an_executable_is_not_an_installed_agent(cx: &mut TestAp
 }
 
 #[gpui::test]
+fn detected_cli_enables_first_install_but_missing_helper_still_blocks_it(cx: &mut TestAppContext) {
+    if !crate::platform::CAPABILITIES.ai_hook_server {
+        return;
+    }
+    let (pane, window, unused, calls) = fixture(cx);
+    drop(unused);
+    let counted = calls.clone();
+    pane.update(window, |pane, cx| {
+        pane.agents.rows = Some(rows(false));
+        pane.agents.rows.as_mut().unwrap()[0].inspection.helper_missing = true;
+        pane.agents.test_operation = Some(Arc::new(move |hook, enabled| {
+            assert_eq!(hook, pebrel_settings::AgentHook::Claude);
+            assert!(enabled);
+            counted.fetch_add(1, Ordering::SeqCst);
+            async { (Ok(()), rows(true)) }.boxed()
+        }));
+        cx.notify();
+    });
+    window.run_until_parked();
+    let bounds = window.debug_bounds("agent-hook-row-0").unwrap();
+    window.simulate_click(bounds.center(), Modifiers::default());
+    window.run_until_parked();
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
+    pane.update(window, |pane, cx| {
+        pane.agents.rows.as_mut().unwrap()[0].inspection.helper_missing = false;
+        cx.notify();
+    });
+    window.run_until_parked();
+    let bounds = window.debug_bounds("agent-hook-row-0").unwrap();
+    window.simulate_click(bounds.origin + point(px(5.0), px(5.0)), Modifiers::default());
+    window.run_until_parked();
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    pane.read_with(window, |pane, _| {
+        assert!(pane.agents.rows.as_ref().unwrap()[0].inspection.installed);
+        assert!(matches!(&pane.agents.feedback, Some((AgentKind::Claude, Ok(true)))));
+    });
+}
+
+#[gpui::test]
 fn hermes_detection_row_does_not_offer_or_submit_a_hook_toggle(cx: &mut TestAppContext) {
     let (pane, window, reply, calls) = fixture(cx);
     drop(reply);

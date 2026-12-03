@@ -16,12 +16,9 @@ pub(super) struct BrandIcons {
 impl SettingsPane {
     pub(in crate::gpui_shell) fn refresh_provider_installations(&mut self, cx: &mut Context<Self>) {
         self.provider_ui.brands.inspected_at = Some(std::time::Instant::now());
-        let work = cx.background_executor().spawn(async {
-            AgentKind::ALL
-                .into_iter()
-                .filter(|agent| crate::ai_hook::integrations::executable(*agent).is_some())
-                .collect()
-        });
+        let work = cx
+            .background_executor()
+            .spawn(async { crate::ai_hook::integrations::installed_agents() });
         self.provider_ui.brands.inspection = Some(cx.spawn(async move |this, cx| {
             let installed = work.await;
             let _ = this.update(cx, |this, cx| {

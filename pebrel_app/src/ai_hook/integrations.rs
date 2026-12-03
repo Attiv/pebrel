@@ -66,14 +66,13 @@ pub(crate) fn hook_for(agent: AgentKind) -> Option<AgentHook> {
 }
 
 pub(crate) fn inspect() -> Vec<AgentIntegration> {
-    let dirs = executable_directories();
-    AGENTS
+    discover(&AGENTS)
         .into_iter()
-        .map(|agent| {
+        .map(|(agent, executable)| {
             let hook = hook_for(agent);
             AgentIntegration {
                 agent,
-                executable: find_executable(agent, &dirs),
+                executable,
                 hook,
                 inspection: hook.map(inspect_hook).unwrap_or_default(),
             }
@@ -82,7 +81,26 @@ pub(crate) fn inspect() -> Vec<AgentIntegration> {
 }
 
 pub(crate) fn executable(agent: AgentKind) -> Option<PathBuf> {
-    find_executable(agent, &executable_directories())
+    discover(&[agent]).into_iter().find_map(|(_, path)| path)
+}
+
+pub(crate) fn installed_agents() -> std::collections::HashSet<AgentKind> {
+    discover(&AgentKind::ALL).into_iter().filter_map(|(agent, path)| path.map(|_| agent)).collect()
+}
+
+fn discover(agents: &[AgentKind]) -> Vec<(AgentKind, Option<PathBuf>)> {
+    let dirs = executable_directories();
+    let mut found: Vec<_> =
+        agents.iter().map(|&agent| (agent, find_executable(agent, &dirs))).collect();
+    if found.iter().any(|(_, path)| path.is_none()) {
+        let dirs = crate::platform::agent_path::executable_directories();
+        for (agent, path) in &mut found {
+            if path.is_none() {
+                *path = find_executable(*agent, &dirs);
+            }
+        }
+    }
+    found
 }
 
 fn inspect_hook(hook: AgentHook) -> HookInspection {
@@ -100,6 +118,7 @@ fn executable_directories() -> Vec<PathBuf> {
     if let Some(home) = crate::platform::dirs::home_dir() {
         paths.extend([
             home.join(".local/bin"),
+            home.join(".npm-global/bin"),
             home.join(".cargo/bin"),
             home.join(".bun/bin"),
             home.join(".grok/bin"),
@@ -224,6 +243,18 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("claude")).unwrap();
         assert_eq!(find_executable(AgentKind::Claude, &[dir.path().to_path_buf()]), None);
+    }
+
+    #[test]
+    fn removed_executables_are_not_reported_as_installed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = executable(dir.path(), "codex");
+        assert_eq!(
+            find_executable(AgentKind::Codex, &[dir.path().to_path_buf()]),
+            Some(path.clone())
+        );
+        std::fs::remove_file(path).unwrap();
+        assert_eq!(find_executable(AgentKind::Codex, &[dir.path().to_path_buf()]), None);
     }
 
     #[test]
