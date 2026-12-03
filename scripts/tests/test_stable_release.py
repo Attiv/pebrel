@@ -548,8 +548,8 @@ class StableReleaseTests(unittest.TestCase):
         from scripts.stable_release import macos_package_matrix
         self.assertEqual([row["runner"] for row in macos_package_matrix(version)], ["macos-26"])
 
-    def test_265_scope_matches_the_arm_only_fork_manifest(self) -> None:
-        version = "2.6.5"
+    def test_266_scope_matches_the_arm_only_fork_manifest(self) -> None:
+        version = "2.6.6"
         expected = (
             f"Pebrel-v{version}-macos-arm64-preview.dmg",
             f"Pebrel-v{version}-windows-x64.zip",

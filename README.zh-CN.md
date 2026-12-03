@@ -94,6 +94,7 @@ Pebrel（原名 Nebula）把本地 Shell、远程主机、文件和 AI 命令行
   是另一项功能，需要 CLI 支持恢复，并且有可用的会话身份。
 - 智能补齐与历史补齐、自定义快捷键，以及集成的 Shell 提示符。
 - macOS 下 Command+方向键可跳到 Shell 输入行首或行尾；全屏应用仍保留自己的方向键语义。
+- 大字号下 Git clone 的较长阶段名称和详情仍保持在各自一行内，不会互相重叠。
 - 在受支持的 Bash/Readline、Zsh/ZLE 和 PowerShell/PSReadLine 提示符中，点击移动光标，
   拖选输入后删除，保留 Shell 原生编辑与撤销；不支持的键位模式和无法确认的布局仍使用终端选区。
 - 显示通过 Kitty 图形协议直接传输的 RGB/RGBA 与 PNG 图像，同时保留 OSC 1337 支持。
@@ -239,6 +240,8 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
   设置壁纸后，侧栏与正文共用同一张经过缓存的模糊图，设置页另有独立的 Mica 纹理。
 - 可配置全局快捷键用于显示或隐藏窗口，可在键位设置中录入。macOS 与 Linux 的动画跟随
   系统“减少动态效果”偏好；macOS 背景视频在窗口失去焦点时暂停。
+- 设置页滚动条只在指针进入边缘或拖动时显示细滑块；可选开关让设置页跟随窗口不透明度，
+  文字与控件保持可见。
 
 <p align="center">
   <img src="docs/screenshots/native-math-rendering.png" alt="原生公式排版" width="1040" />

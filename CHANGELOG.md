@@ -4,6 +4,60 @@ Every release entry is provided in English and Simplified Chinese.
 
 每个版本条目均同时提供英文和简体中文说明。
 
+## 2.6.6 - 2026-12-03
+
+### English
+
+This fork release aligns its package version with upstream Pebrel 2.6.6 and integrates the latest upstream main branch. The batch covers taskbar icons after an updater restart, terminal rename clipping, Git progress rows and the settings surface. Fork features are preserved: AI command completion remains off by default, explicit AI commands keep priority over background predictions, tab titles can keep the local directory or SSH host, and automatic command output views can be turned off.
+
+This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+
+#### Fixed
+
+- Fixed Windows taskbar icons keeping the previous palette after an automatic update restarted Pebrel with its normal configuration directory.
+- Fixed the lower parts of letters such as g, p, q and y being clipped while renaming a terminal.
+- Fixed Git clone progress rows overlapping at large terminal font sizes; long phase names and details stay within their row.
+- Fixed the light settings page showing the desktop through the divider between navigation and content.
+
+#### Improved
+
+- Improved settings scrollbars with a 4 px thumb that appears over the edge or while dragging, while keeping a wider pointer target.
+- Improved the settings surface with an optional "Settings follows window opacity" switch, off by default, so settings backgrounds fade with the window while text and controls stay visible.
+- Improved app-icon preview clarity at fractional display scales and the spacing between settings navigation children and their vertical guide.
+
+### 中文
+
+本定制分支把包版本对齐到上游 Pebrel 2.6.6，并整合了上游 main 分支的最新代码。这批改动覆盖自动更新重启后的任务栏图标、终端重命名的字母裁切、Git 进度行以及设置界面。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测，标签标题可保留本地目录名或 SSH 主机名，命令输出自动视图可以关闭。
+
+本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+
+#### 修复
+
+- 修复自动更新使用正常配置目录重启 Pebrel 后，Windows 任务栏图标仍保持旧配色的问题。
+- 修复重命名终端时，g、p、q、y 等字母下缘被裁切的问题。
+- 修复大字号下 Git clone 进度行重叠的问题；较长的阶段名称和详情保持在各自一行内。
+- 修复浅色设置页导航与正文之间的分隔线露出桌面的问题。
+
+#### 改进
+
+- 设置页改用 4 px 细滚动条，仅在指针进入边缘或拖动时显示，并保留较宽的鼠标命中区域。
+- 新增可选的“设置页跟随窗口不透明度”开关，默认关闭；开启后设置背景随窗口淡出，文字与控件保持可见。
+- 改进非整数显示缩放下的应用图标预览清晰度，以及设置导航子项与左侧竖向引导线之间的间距。
+
+### Contributors
+
+Release preparation by [Attiv](https://github.com/Attiv).
+
+发布准备：[Attiv](https://github.com/Attiv)。
+
+### SHA256
+
+- `Pebrel-v2.6.6-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.6-windows-x64.zip`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.6-windows-x64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.6-windows-arm64.zip`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.6-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+
 ## 2.6.5 - 2026-12-03
 
 ### English

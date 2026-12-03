@@ -100,6 +100,8 @@ each agent's activity, and read its output without leaving the application.
 - Context-aware and history completions, configurable keybindings, and integrated shell prompts.
 - On macOS, Command-arrow moves to the start or end of the shell input line. Full-screen
   applications keep their own arrow keys.
+- Long Git clone progress phases and details stay on their own rows at large terminal
+  font sizes.
 - Click to move the cursor and drag to select input for deletion in supported
   Bash/Readline, Zsh/ZLE and PowerShell/PSReadLine prompts. Native shell editing and
   undo are preserved; unsupported keymaps and uncertain layouts keep terminal selection.
@@ -294,6 +296,9 @@ discover candidates from the current environment without matching prior commands
 - A configurable global shortcut shows or hides the window; record it in the key
   binding settings. Animations follow the system Reduce Motion preference on macOS
   and Linux, and background video pauses while its window loses focus on macOS.
+- Settings scrollbars show a slim thumb only at the edge or while dragging, and an
+  optional switch lets Settings follow the window opacity while text and controls
+  stay visible.
 
 <p align="center">
   <img src="docs/screenshots/native-math-rendering.png" alt="Native formula rendering" width="1040" />
