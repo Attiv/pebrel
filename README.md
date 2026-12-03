@@ -98,6 +98,8 @@ each agent's activity, and read its output without leaving the application.
   close the window. Restoring a conversation after the process exits is a separate
   feature and requires a supported CLI and a usable session identity.
 - Context-aware and history completions, configurable keybindings, and integrated shell prompts.
+- On macOS, Command-arrow moves to the start or end of the shell input line. Full-screen
+  applications keep their own arrow keys.
 - Click to move the cursor and drag to select input for deletion in supported
   Bash/Readline, Zsh/ZLE and PowerShell/PSReadLine prompts. Native shell editing and
   undo are preserved; unsupported keymaps and uncertain layouts keep terminal selection.
@@ -289,6 +291,9 @@ discover candidates from the current environment without matching prior commands
 - Appearance settings collapse under one settings entry: the parent reopens its
   children, and each child shows only its own page. With a wallpaper set, the sidebar
   and content blur the same cached image, and Settings uses its own Mica texture.
+- A configurable global shortcut shows or hides the window; record it in the key
+  binding settings. Animations follow the system Reduce Motion preference on macOS
+  and Linux, and background video pauses while its window loses focus on macOS.
 
 <p align="center">
   <img src="docs/screenshots/native-math-rendering.png" alt="Native formula rendering" width="1040" />
