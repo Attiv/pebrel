@@ -4,11 +4,20 @@ Every release entry is provided in English and Simplified Chinese.
 
 每个版本条目均同时提供英文和简体中文说明。
 
-## 2.6.7 - 2026-12-10
+
+## 2.6.8 - 2026-12-10
+
+```text
+PENDING FINAL BUILD  Pebrel-v2.6.8-macos-arm64-preview.dmg
+PENDING FINAL BUILD  Pebrel-v2.6.8-windows-arm64-setup.exe
+PENDING FINAL BUILD  Pebrel-v2.6.8-windows-arm64.zip
+PENDING FINAL BUILD  Pebrel-v2.6.8-windows-x64-setup.exe
+PENDING FINAL BUILD  Pebrel-v2.6.8-windows-x64.zip
+```
 
 ### English
 
-This fork release fixes two SSH reconnect problems on servers that drop connections. The reconnect shortcut no longer depends on which keyboard source is active, and a reconnected terminal returns to the directory it was in before the drop.
+This fork release integrates upstream Pebrel 2.6.7 and adds two SSH reconnect fixes for servers that drop connections. The reconnect shortcut no longer depends on which keyboard source is active, and a reconnected terminal returns to the directory it was in before the drop.
 
 This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
 
@@ -19,9 +28,9 @@ This customized fork release provides Windows x64/ARM64 installers and portable 
 
 ### 中文
 
-本定制分支修复了服务器断连时的两个 SSH 重连问题：重连快捷键不再受当前键盘输入源影响，重连后的终端会回到断开前所在的目录。
+本 fork 版本整合上游 Pebrel 2.6.7，并针对会断开连接的服务器修复了两个 SSH 重连问题。重连快捷键不再取决于当前激活的键盘输入源，重连后的终端会回到断开前所在的目录。
 
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+本定制版本提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 包仍标记为 Preview 并使用临时签名，未做公证。macOS Intel、Linux、Android 与中转包不在本次发布范围内。
 
 #### 修复
 
@@ -36,858 +45,1457 @@ Release preparation by [Attiv](https://github.com/Attiv).
 
 ### SHA256
 
-- `Pebrel-v2.6.7-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.7-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.7-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.7-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.7-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.8-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.8-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.8-windows-arm64.zip`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.8-windows-x64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.8-windows-x64.zip`: `PENDING FINAL BUILD`
 
-## 2.6.6 - 2026-12-03
+## 2.6.7 - 2026-12-10
+
+```text
+PENDING FINAL BUILD  Pebrel-v2.6.7-android-universal-preview.apk
+PENDING FINAL BUILD  Pebrel-v2.6.7-linux-x64-preview.AppImage
+PENDING FINAL BUILD  Pebrel-v2.6.7-linux-x64-preview.deb
+PENDING FINAL BUILD  Pebrel-v2.6.7-linux-x64-preview.tar.gz
+PENDING FINAL BUILD  Pebrel-v2.6.7-macos-arm64-preview.dmg
+PENDING FINAL BUILD  Pebrel-v2.6.7-macos-x64-preview.dmg
+PENDING FINAL BUILD  Pebrel-v2.6.7-relay-manual.tar.gz
+PENDING FINAL BUILD  Pebrel-v2.6.7-windows-arm64-setup.exe
+PENDING FINAL BUILD  Pebrel-v2.6.7-windows-arm64.zip
+PENDING FINAL BUILD  Pebrel-v2.6.7-windows-x64-setup.exe
+PENDING FINAL BUILD  Pebrel-v2.6.7-windows-x64.zip
+```
 
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.6.6 and integrates the latest upstream main branch. The batch covers taskbar icons after an updater restart, terminal rename clipping, Git progress rows and the settings surface. Fork features are preserved: AI command completion remains off by default, explicit AI commands keep priority over background predictions, tab titles can keep the local directory or SSH host, and automatic command output views can be turned off.
+macOS, Linux, and Android downloads are Preview builds.
 
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+#### Added
+
+- Added automatic display of installed release notes once on the first startup after an upgrade.
+- Added a configurable global shortcut in Settings → Key Bindings to hide and recall a Pebrel window from anywhere while keeping terminal sessions running (unbound by default).
+- Added bounded animated GIF wallpaper playback on Linux and macOS, plus local H.264 video wallpaper playback on Linux via system GStreamer codecs while respecting system reduced-motion preferences.
+- Added macOS Command+Left and Command+Right line-start and line-end navigation in primary-screen terminal editing under legacy keyboard mode, leaving alternate-screen apps and negotiated keyboard modes unchanged.
+- Added explicit `SendString` keybindings in preferences so shortcuts can send fixed text or exact control sequences while respecting IME and input fields.
+- Added `--new-instance` to launch an independent Pebrel window process instead of focusing an existing instance. Addresses [#348](https://github.com/Kuddev/pebrel/issues/348).
+- Added `pebrel tab new` and `pebrel ctl new-tab` commands to launch a program with literal arguments and a chosen working directory inside a resident or newly created tab.
+- Added structured `agent.attention_kind` details and `pane.notify` to the Runtime Control API so integrations can distinguish permission requests, plan confirmations, choice menus, and explicit pane alerts.
+- Added built-in recognition for Command Code CLI (`command-code`, `commandcode`, `cmdc`) launches and sessions while keeping Windows Command Prompt separate. Addresses [#531](https://github.com/Kuddev/pebrel/issues/531).
+- Added per-profile environment variable storage and launch application for local terminal profiles, preserving launch overlays and reloading saved environments on cold restore.
+- Added Niu (`niu.exe`) to the terminal directory importer so imported Niu profiles appear in the default shell picker and launch with `--login -i`.
+- Added native macOS Notification Center delivery for foreground pane notifications so selecting a notification returns focus to the originating pane.
+- Added automatic Android release update checks on startup and manual checks in About, with 6-hour caching, retryable errors, channel matching, and user-initiated downloads.
+- Added an Android floating liquid-glass capsule navigation dock with lens refraction and RGB dispersion (plus progressive soft fallback on older Android versions and reduced-effects mode), paired with a grouped session switcher sheet.
+- Added horizontal swipe navigation across Android main pages and Git views while keeping inactive pages isolated from back navigation and accessibility focus.
 
 #### Fixed
 
-- Fixed Windows taskbar icons keeping the previous palette after an automatic update restarted Pebrel with its normal configuration directory.
-- Fixed the lower parts of letters such as g, p, q and y being clipped while renaming a terminal.
-- Fixed Git clone progress rows overlapping at large terminal font sizes; long phase names and details stay within their row.
+- Fixed Geist interface text sitting too low on Windows 1809, including Windows Server 2019 and LTSC installations using that text engine. Addresses [#1180](https://github.com/Kuddev/pebrel/issues/1180).
+- Fixed the settings sidebar scrollbar appearing only when pointing at its narrow track; it now appears anywhere over the sidebar and stays visible while dragging.
+- Fixed terminal links on Windows losing all query parameters after the first ampersand when opened with the default handler. Addresses [#1187](https://github.com/Kuddev/pebrel/issues/1187).
+- Fixed Shift+Enter submitting an unfinished message in local Antigravity CLI sessions on Windows; it now inserts a newline in the input editor. Addresses [#1189](https://github.com/Kuddev/pebrel/issues/1189).
+- Fixed turning off Powerline in Windows PowerShell and pwsh so the shell displays its own prompt at the next command, including prompts defined in a user profile. Addresses [#1181](https://github.com/Kuddev/pebrel/issues/1181).
+- Fixed low-contrast application-drawn cursors on dark, light, and custom terminal backgrounds. Addresses [#574](https://github.com/Kuddev/pebrel/issues/574).
+- Fixed inconsistent inner shadows at the top of settings cards with different heights. Addresses [#1178](https://github.com/Kuddev/pebrel/issues/1178).
+- Fixed an empty toolbar covering the top of native macOS fullscreen windows. Addresses [#1179](https://github.com/Kuddev/pebrel/issues/1179).
+- Fixed macOS window controls aligning differently between normal windows and Quick Terminal, and updated the macOS Dock icon with matching color and padding. Addresses [#905](https://github.com/Kuddev/pebrel/issues/905).
+- Fixed Windows Aero backdrop composition keeping stale bounds outside the window after maximize and restore. Addresses [#934](https://github.com/Kuddev/pebrel/issues/934).
+- Fixed Neon Vortex, Aurora Ribbons, and Liquid Silk failing to start over image backgrounds. Addresses [#1143](https://github.com/Kuddev/pebrel/issues/1143).
+- Fixed green horizontal bands when decoding non-interleaved multi-scan JPEG backgrounds. Addresses [#993](https://github.com/Kuddev/pebrel/issues/993).
+- Fixed the subpixel text preference remaining grayscale in fully opaque Windows windows without wallpaper or transparent tab surfaces. Addresses [#985](https://github.com/Kuddev/pebrel/issues/985).
+- Fixed Kitty graphics protocol image transfers from terminal readers by accepting bounded PNG uploads, resolving image numbers cleanly, and deleting placements at their current cells.
+- Fixed desktop session restoration dropping CLI launch flags and permission modes (such as `claude -p --permission-mode`) when reopening a saved conversation.
+- Fixed newly orchestrated Agent tasks missing the return path to the calling conversation, rejected callers whose provider conversation changed during startup, and retired closed or replaced delegation endpoints instead of leaving worker slots occupied. Addresses [#83](https://github.com/Kuddev/pebrel/issues/83).
+- Fixed WSL Bash command-start reporting and delivery of OSC 1337 directory and text-notification reports through the shared terminal path.
+- Fixed closed tabs reappearing after restart when an update recovery ticket was waiting for an AI session to become ready; the latest saved layout now owns the next startup while pending conversations remain recoverable.
+- Fixed Codex asynchronous questions missing attention notifications and being cleared by immediate tool return, and recognized Codex startup update prompts as requiring input.
+- Fixed Antigravity tabs missing a task title when the CLI does not send an OSC title, falling back to a bounded recent user prompt while keeping native, static, and manual titles prioritized. Addresses [#1101](https://github.com/Kuddev/pebrel/issues/1101).
+- Fixed ConEmu working-directory reports misreading root directories and quoted paths, and prevented invalid OSC 7 path encodings from changing the working directory.
+- Fixed ordinary Node and Python scripts being mistaken for Agents from their arguments, recognized quoted Agent executable paths containing spaces while preserving empty arguments, kept unchanged bridge scripts from being rewritten during ownership repair, serialized concurrent bridge updates across profiles, and preserved existing Codex notifier arguments when configuration types are unexpected.
+- Fixed built-in SSH connections ignoring OpenSSH `ProxyCommand` rules, failing before trying reachable alternate DNS addresses, ignoring IPv4/IPv6 CIDR ranges and trailing-dot hostnames in proxy bypass lists, misreporting informational HTTP CONNECT responses, leaving stalled SSH config probes running, accepting malformed proxy hosts/zero ports or ambiguous credentials, dropping explicit IPv6 ports, merging distinct Unix key paths by case folding, and mis-combining CSV login columns with `ssh://` URIs.
+
+#### Improved
+
+- Improved the Android command composer and shortcut toolbar with transparent liquid-glass capsules that fade scrolling shortcuts naturally without opaque strips, while keeping terminal cursor and selection coordinates aligned beneath the overlay.
+- Improved the Android SFTP file browser and preview screens with full-width rows, path breadcrumbs, preserved file sizes and timestamps, swipe multi-select gestures, and enlarged-text-safe selection counts.
+- Improved Android SSH host forms with grouped server and session sections, password visibility toggles, a categorized scrollable icon picker, and a fixed save bar; device lists now clearly separate SSH hosts and paired computers.
+- Improved Android conversation timelines, Git status groups, floating dock sizing, and Settings layouts so labels and controls stay legible on narrow screens and at 2× font scale.
+- Improved the tab context menu by replacing “Copy Working Directory” with “Open Folder”, opening local paths and resolved WSL paths in the system file manager in the background. Addresses [#931](https://github.com/Kuddev/pebrel/issues/931).
+- Improved local Antigravity tabs to preserve conversation names across short follow-ups and follow renames, while keeping Windows shell and MCP process titles from overriding the conversation name. Addresses [#1176](https://github.com/Kuddev/pebrel/issues/1176).
+- Improved Runtime skill orientation output with `pebrel env --brief`, retaining pane identity and Runtime reachability while omitting the full protocol manifest and recent command logs. Addresses [#85](https://github.com/Kuddev/pebrel/issues/85).
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 新增
+
+- 新增升级后首次启动时自动展示当前版本更新说明，且每个版本仅提示一次。
+- 新增系统级全局显示/隐藏快捷键设置（位于“设置 → 快捷键”，默认未绑定），隐藏窗口时保留终端会话与运行状态。
+- 新增 Linux 和 macOS 下的有界 GIF 动态壁纸播放，以及 Linux 下基于系统 GStreamer 解码器的本地 H.264 视频壁纸播放，并遵循系统减少动态效果偏好。
+- 新增 macOS 主屏幕终端下的 `Command+Left` / `Command+Right` 行首与行尾导航（传统键盘模式下生效），不影响备用屏幕应用与已协商键盘协议。
+- 新增配置文件中的 `SendString` 显式终端字符串键位绑定，可将固定文本或控制序列绑定到快捷键，同时保留输入法与输入框边界。
+- 新增 `--new-instance` 命令行参数，支持启动独立的 Pebrel 窗口进程而不唤醒现有实例。对应 [#348](https://github.com/Kuddev/pebrel/issues/348)。
+- 新增 `pebrel tab new` 与 `pebrel ctl new-tab` 命令，支持在常驻或新建标签页中按原样参数与指定目录启动程序。
+- 新增 Runtime 控制接口中的结构化 `agent.attention_kind` 状态字段与 `pane.notify` 通知能力，可区分权限确认、方案确认、选项菜单与显式窗格通知。
+- 新增内置 Command Code CLI（`command-code`、`commandcode`、`cmdc`）启动与会话识别，同时避免与 Windows `cmd` 混淆。对应 [#531](https://github.com/Kuddev/pebrel/issues/531)。
+- 新增本地终端配置项的环境变量存储与启动注入支持，保留启动期覆盖并在冷重启恢复时重新应用已保存的配置环境。
+- 新增对 Niu（`niu.exe`）的终端目录导入支持，导入后的配置会出现在默认 Shell 下拉中并以 `--login -i` 启动。
+- 新增 macOS 前台运行时的系统通知中心派发支持，点击通知可回到对应窗格。
+- 新增 Android 启动自动更新检查与“关于”页手动检查更新，支持 6 小时缓存、失败重试、渠道匹配及用户主动触发下载。
+- 新增 Android 悬浮液态玻璃胶囊底栏与光学折射/色散效果（旧版系统与降级模式自动柔化渐隐），并新增分组会话切换抽屉。
+- 新增 Android 主导航页面与 Git 页面的左右滑动切换，并隔离非活动页面的返回事件与无障碍焦点。
+
+#### 修复
+
+- 修复 Windows 1809（含使用该文本引擎的 Windows Server 2019 与 LTSC）上 Geist 界面文字整体下沉的问题。对应 [#1180](https://github.com/Kuddev/pebrel/issues/1180)。
+- 修复设置页左侧栏滚动条仅在指针停到极窄滑道时才出现的问题，现在悬停侧栏任意位置即显示并在拖动期间保持可见。
+- 修复 Windows 下点击打开终端链接时，第一个 `&` 之后的查询参数全部丢失的问题。对应 [#1187](https://github.com/Kuddev/pebrel/issues/1187)。
+- 修复 Windows 本地 Antigravity CLI 会话中按 Shift+Enter 直接提交未完成消息的问题，现在可在输入框内正确换行。对应 [#1189](https://github.com/Kuddev/pebrel/issues/1189)。
+- 修复 Windows PowerShell 与 pwsh 中关闭 Powerline 后未恢复原提示符的问题，下次命令即可恢复 Shell 自身及用户配置文件定义的提示符。对应 [#1181](https://github.com/Kuddev/pebrel/issues/1181)。
+- 修复应用绘制的光标在深色、浅色及自定义终端背景上对比度过低的问题。对应 [#574](https://github.com/Kuddev/pebrel/issues/574)。
+- 修复不同高度的设置卡片顶部内阴影不一致的问题。对应 [#1178](https://github.com/Kuddev/pebrel/issues/1178)。
+- 修复 macOS 窗口进入原生全屏后顶部被空白工具栏遮挡的问题。对应 [#1179](https://github.com/Kuddev/pebrel/issues/1179)。
+- 修复 macOS 普通窗口与快捷终端窗口的左上角系统按钮位置不一致的问题，并同步更新 macOS Dock 图标配色与边距。对应 [#905](https://github.com/Kuddev/pebrel/issues/905)。
+- 修复 Windows Aero 背景合成区域在窗口最大化并还原后仍残留旧边界的问题。对应 [#934](https://github.com/Kuddev/pebrel/issues/934)。
+- 修复图片背景下 Neon Vortex、Aurora Ribbons 与 Liquid Silk 动态效果无法启动的问题。对应 [#1143](https://github.com/Kuddev/pebrel/issues/1143)。
+- 修复非交错多扫描 JPEG 背景图解码出现绿色横条的问题。对应 [#993](https://github.com/Kuddev/pebrel/issues/993)。
+- 修复无壁纸、无透明标签区域的完全不透明 Windows 窗口中，子像素（ClearType）文字设置仍回退为灰度抗锯齿的问题。对应 [#985](https://github.com/Kuddev/pebrel/issues/985)。
+- 修复终端阅读器通过 Kitty 图形协议传输图片时的兼容问题，支持有界 PNG 上传、按图像编号解析并在当前单元格位置正确删除贴图。
+- 修复桌面会话恢复时丢失原 CLI 启动模式与权限参数（如 `claude -p --permission-mode`）的问题。
+- 修复新编排启动的 Agent 首任务缺少向原发起会话回传结果路径的问题，工作方启动期间若发起方已切换对话不再误派发，且端点关闭或替换后及时释放工作方任务槽位。对应 [#83](https://github.com/Kuddev/pebrel/issues/83)。
+- 修复 WSL Bash 命令开始事件及 OSC 1337 工作目录、文字通知通过共享终端通路传递的问题。
+- 修复更新恢复票据等待 AI 会话就绪时已关闭标签在重启后重现的问题；后续启动以最新保存布局为准，待确认对话仍可恢复。
+- 修复 Codex 异步提问漏发待回复通知或被工具立即返回误清除的问题，并将 Codex 启动更新提示识别为需要输入。
+- 修复 Antigravity 未发送 OSC 标题时标签缺少任务标题的问题，以有长度限制的最近提问作为回退，同时保留原生标题、静态标题与手动命名的优先级。对应 [#1101](https://github.com/Kuddev/pebrel/issues/1101)。
+- 修复 ConEmu 工作目录回报误裁根目录与带引号路径的问题，并阻止无效 OSC 7 路径编码错误替换当前工作目录。
+- 修复普通 Node/Python 脚本因参数含 Agent 名称被误识别的问题，支持含空格的带引号可执行路径并保留空参数，修复补齐归属记录时重复改写未变桥接脚本、多配置并发更新桥接文件未共用事务锁及 Codex 通知配置异常时丢失原有参数的问题。
+- 修复内置 SSH 连接忽略 OpenSSH `ProxyCommand`、首个 DNS 地址无响应时未在截止前尝试其他可达地址、代理绕过列表忽略 CIDR 网段与末尾带点域名、HTTP 代理临时响应误报失败、SSH 配置探测卡住未回收、非法代理主机/零端口/有歧义凭据未拦截、记忆 IPv6 登录丢失端口、Unix 密钥路径按大小写误合并及 CSV 用户名/端口列与 `ssh://` 地址拼接错误的问题。
+
+#### 改进
+
+- 改进 Android 命令输入框与快捷工具条的液态玻璃视觉，快捷按键滚动边缘自然透明渐隐而不叠加不透明底条，并修正浮层下方的终端光标与选区坐标对齐。
+- 改进 Android SFTP 文件列表与预览页，采用全宽条目与路径面包屑导航，保留文件大小、修改时间与侧滑多选操作，并确保大字体下已选数量完整显示。
+- 改进 Android SSH 主机表单，采用分组字段、密码显示切换、可滚动分类图标选择器与底部固定保存栏；设备页清晰区分 SSH 主机与已配对电脑。
+- 改进 Android 对话气泡时间线、Git 分组视图、悬浮底栏与设置页排版，在窄屏及 2 倍字体缩放下保持标签与控件清晰可读。
+- 改进标签页右键菜单，将“复制工作目录”升级为“打开文件夹”，在后台调用系统默认文件管理器打开本地路径及已解析的 WSL 路径。对应 [#931](https://github.com/Kuddev/pebrel/issues/931)。
+- 改进本地 Antigravity 标签页标题，短追问后保留会话名称并在重命名后同步更新，同时避免 Windows Shell 与 MCP 进程标题覆盖会话名称。对应 [#1176](https://github.com/Kuddev/pebrel/issues/1176)。
+- 改进 Runtime Skill 日常输出，通过 `pebrel env --brief` 保留窗格身份与 Runtime 可达性，省略完整协议清单及近期命令记录。对应 [#85](https://github.com/Kuddev/pebrel/issues/85)。
+
+### Contributors
+
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/Aschenbath"><img src="https://avatars.githubusercontent.com/u/184111764?v=4&amp;s=96" width="48" height="48" alt="Aschenbath" title="Aschenbath" /></a>
+  <a href="https://github.com/WilliamWang1721"><img src="https://avatars.githubusercontent.com/u/140129782?v=4&amp;s=96" width="48" height="48" alt="WilliamWang1721" title="WilliamWang1721" /></a>
+  <a href="https://github.com/Life-go-on"><img src="https://avatars.githubusercontent.com/u/79183434?v=4&amp;s=96" width="48" height="48" alt="Life-go-on" title="Life-go-on" /></a>
+  <a href="https://github.com/YinBuLiao"><img src="https://avatars.githubusercontent.com/u/35324248?v=4&amp;s=96" width="48" height="48" alt="YinBuLiao" title="YinBuLiao" /></a>
+  <a href="https://github.com/glitch-cmyk658"><img src="https://avatars.githubusercontent.com/u/278580960?v=4&amp;s=96" width="48" height="48" alt="glitch-cmyk658" title="glitch-cmyk658" /></a>
+  <a href="https://github.com/poorjackman"><img src="https://avatars.githubusercontent.com/u/59805382?v=4&amp;s=96" width="48" height="48" alt="poorjackman" title="poorjackman" /></a>
+  <a href="https://github.com/galact-byte"><img src="https://avatars.githubusercontent.com/u/94279960?v=4&amp;s=96" width="48" height="48" alt="galact-byte" title="galact-byte" /></a>
+  <a href="https://github.com/baishiyaya-cmd"><img src="https://avatars.githubusercontent.com/u/229562946?v=4&amp;s=96" width="48" height="48" alt="baishiyaya-cmd" title="baishiyaya-cmd" /></a>
+</p>
+
+- [@Kuddev](https://github.com/Kuddev)
+- [@Aschenbath](https://github.com/Aschenbath)
+- [@WilliamWang1721](https://github.com/WilliamWang1721)
+- [@Life-go-on](https://github.com/Life-go-on)
+- [@YinBuLiao](https://github.com/YinBuLiao)
+- [@glitch-cmyk658](https://github.com/glitch-cmyk658)
+- [@poorjackman](https://github.com/poorjackman)
+- [@galact-byte](https://github.com/galact-byte)
+- [@baishiyaya-cmd](https://github.com/baishiyaya-cmd)
+
+## 2.6.6 - 2026-12-03
+
+```text
+eb3d9db8c2252af7dc4ce1bf88148a0da78e4748045e09c981b56524cf90d046  Pebrel-v2.6.6-android-universal-preview.apk
+c74c48fcf89865ee200d9a57c421f840efc5945879cf1523efb8df3c650c3758  Pebrel-v2.6.6-linux-x64-preview.AppImage
+c23e351cb0123efad6f6446ae52d82ca2569c4e028387b07ec5729249e887d01  Pebrel-v2.6.6-linux-x64-preview.deb
+c3e4327a1e403b292941d1177f81971b08e95d63a8bc87e947f10fac81c2f61e  Pebrel-v2.6.6-linux-x64-preview.tar.gz
+51552ff84808e134994d2b02c076e84e903b7e64b9034f670ff607418aff9636  Pebrel-v2.6.6-macos-arm64-preview.dmg
+446d5dde2da1ddaf85e36995ca4a666d32dde96ce892de0744ae862cba84fc06  Pebrel-v2.6.6-macos-x64-preview.dmg
+74af25f68eeb853db0b54873c8da93a67058e48049b5501d6d331b88a3be75a6  Pebrel-v2.6.6-relay-manual.tar.gz
+5e062d8394ba75074c8a758c6a8e0b6cc68d00b2e763354c0737cfeb33db107a  Pebrel-v2.6.6-windows-arm64-setup.exe
+67fb26e4f70c62c550fa15973ce422eb7b0fadb61956bd16eef650f4e5b02046  Pebrel-v2.6.6-windows-arm64.zip
+5865b0b65f14a7200fbc049e0a6d2b041f79eaf46fc76c2d49ffc811c92c94cf  Pebrel-v2.6.6-windows-x64-setup.exe
+e567d7cc6da8f3111a94f2d42cde3752b181c0244dfa444d6150129737022a5d  Pebrel-v2.6.6-windows-x64.zip
+```
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Fixed
+
+- Fixed Windows taskbar icons keeping the old palette after an automatic update restarted Pebrel with its normal configuration directory.
+- Fixed the lower parts of letters such as `g`, `p`, `q`, and `y` being clipped while renaming a terminal. Addresses [#1032](https://github.com/Kuddev/pebrel/issues/1032).
+- Fixed Git clone progress rows overlapping at large terminal font sizes; long phase names and details now stay within their row. Addresses [#1150](https://github.com/Kuddev/pebrel/issues/1150).
+- Fixed settings backgrounds remaining visible at 0% window opacity when the new, optional “Settings follows window opacity” switch is enabled. The switch is off by default, and text and controls stay visible. Addresses [#1077](https://github.com/Kuddev/pebrel/issues/1077).
 - Fixed the light settings page showing the desktop through the divider between navigation and content.
 
 #### Improved
 
-- Improved settings scrollbars with a 4 px thumb that appears over the edge or while dragging, while keeping a wider pointer target.
-- Improved the settings surface with an optional "Settings follows window opacity" switch, off by default, so settings backgrounds fade with the window while text and controls stay visible.
-- Improved app-icon preview clarity at fractional display scales and the spacing between settings navigation children and their vertical guide.
+- Improved app-icon preview clarity at fractional display scales.
+- Improved settings scrollbars with a 4 px thumb that appears over the edge or while dragging, while retaining a wider pointer target.
+- Improved spacing between settings navigation children and their vertical guide.
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.6.6，并整合了上游 main 分支的最新代码。这批改动覆盖自动更新重启后的任务栏图标、终端重命名的字母裁切、Git 进度行以及设置界面。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测，标签标题可保留本地目录名或 SSH 主机名，命令输出自动视图可以关闭。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 修复
 
 - 修复自动更新使用正常配置目录重启 Pebrel 后，Windows 任务栏图标仍保持旧配色的问题。
-- 修复重命名终端时，g、p、q、y 等字母下缘被裁切的问题。
-- 修复大字号下 Git clone 进度行重叠的问题；较长的阶段名称和详情保持在各自一行内。
+- 修复重命名终端时，`g`、`p`、`q`、`y` 等字母下缘被裁切的问题。对应 [#1032](https://github.com/Kuddev/pebrel/issues/1032)。
+- 修复大字号下 Git clone 进度行重叠的问题；较长的阶段名称和详情保持在各自一行内。对应 [#1150](https://github.com/Kuddev/pebrel/issues/1150)。
+- 新增可选的“设置页跟随窗口背景不透明度”开关，修复开启后窗口不透明度为 0% 时设置背景仍残留的问题。开关默认关闭，文字与控件保持可见。对应 [#1077](https://github.com/Kuddev/pebrel/issues/1077)。
 - 修复浅色设置页导航与正文之间的分隔线露出桌面的问题。
 
 #### 改进
 
+- 改进非整数显示缩放下的应用图标预览清晰度。
 - 设置页改用 4 px 细滚动条，仅在指针进入边缘或拖动时显示，并保留较宽的鼠标命中区域。
-- 新增可选的“设置页跟随窗口不透明度”开关，默认关闭；开启后设置背景随窗口淡出，文字与控件保持可见。
-- 改进非整数显示缩放下的应用图标预览清晰度，以及设置导航子项与左侧竖向引导线之间的间距。
+- 增大设置导航子项与左侧竖向引导线之间的间距。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/Aschenbath"><img src="https://avatars.githubusercontent.com/u/184111764?v=4&amp;s=96" width="48" height="48" alt="Aschenbath" title="Aschenbath" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
+- [@Kuddev](https://github.com/Kuddev)
+- [@Aschenbath](https://github.com/Aschenbath)
 
-### SHA256
+## 2.6.5 - Unreleased
 
-- `Pebrel-v2.6.6-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.6-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.6-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.6-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.6-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-
-## 2.6.5 - 2026-12-03
-
-### English
-
-This fork release aligns its package version with upstream Pebrel 2.6.5 and integrates the latest upstream main branch. The changes below cover the global window shortcut, macOS line navigation, motion preferences, wallpapers, session restore and the settings surface. Fork features are preserved: AI command completion remains off by default, explicit AI commands keep priority over background predictions, tab titles can keep the local directory or SSH host, and automatic command output views can be turned off.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
-
-#### Added
-
-- Added a configurable global shortcut that shows or hides the Pebrel window, recorded in the key binding settings with a failure notice that links back to them.
-- Added macOS Command-arrow navigation to the start and end of the shell input line, while full-screen applications keep their own arrow keys.
-- Added system Reduce Motion support on macOS and Linux so Pebrel animations follow the desktop preference.
-- Added local H.264 video wallpapers on Linux and bounded GIF wallpaper playback on Linux and macOS.
-
-#### Fixed
-
-- Fixed the scrollback reading position and the cursor's logical line after the terminal width changes.
-- Fixed restored sessions losing foreground CLI launch options and the selected Codex profile.
-- Fixed cold restore of multi-session workspaces and dropped Windows hook notifications.
-- Fixed the Windows tray menu and tooltip not following Pebrel's display language.
-- Fixed the side panel missing ignored files behind symbolic links.
-
-#### Improved
-
-- Improved wallpaper behavior: macOS background video pauses while its window is unfocused, and the settings card top edge matches the HTML prototype again.
-- Improved the side panel by moving ignore marking off the UI thread.
-
-### 中文
-
-本定制分支把包版本对齐到上游 Pebrel 2.6.5，并整合了上游 main 分支的最新代码。下面的改动覆盖全局窗口快捷键、macOS 行跳转、系统动效偏好、壁纸、会话恢复以及设置界面。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测，标签标题可保留本地目录名或 SSH 主机名，命令输出自动视图可以关闭。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
-
-#### 新增
-
-- 新增可配置的全局快捷键，用于显示或隐藏 Pebrel 窗口；可在键位设置中录入，录入失败时的提示会跳回该设置页。
-- 新增 macOS Command+方向键跳转到 Shell 输入行首、行尾，全屏应用仍保留自己的方向键语义。
-- 新增 macOS 与 Linux 的系统减少动态效果支持，Pebrel 动画跟随桌面偏好。
-- 新增 Linux 本地 H.264 视频壁纸，以及 Linux 与 macOS 的有界 GIF 壁纸播放。
-
-#### 修复
-
-- 修复终端宽度变化后回看位置和光标逻辑行发生偏移的问题。
-- 修复恢复会话时丢失前台 CLI 启动参数和所选 Codex 启动配置的问题。
-- 修复多会话工作区冷启动恢复失败，以及 Windows Hook 通知丢失的问题。
-- 修复 Windows 托盘菜单与提示文字未跟随 Pebrel 界面语言的问题。
-- 修复侧栏无法识别符号链接背后的被忽略文件的问题。
-
-#### 改进
-
-- 改进壁纸行为：macOS 背景视频在窗口失去焦点时暂停，设置卡片顶部边缘重新与 HTML 原型一致。
-- 改进侧栏性能：忽略标记移出 UI 线程处理。
-
-### Contributors
-
-Release preparation by [Attiv](https://github.com/Attiv).
-
-发布准备：[Attiv](https://github.com/Attiv)。
-
-### SHA256
-
+- `Pebrel-v2.6.5-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.5-linux-x64-preview.deb`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.5-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
 - `Pebrel-v2.6.5-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.5-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
 - `Pebrel-v2.6.5-windows-x64.zip`: `PENDING FINAL BUILD`
 - `Pebrel-v2.6.5-windows-x64-setup.exe`: `PENDING FINAL BUILD`
 - `Pebrel-v2.6.5-windows-arm64.zip`: `PENDING FINAL BUILD`
 - `Pebrel-v2.6.5-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.5-android-universal-preview.apk`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.5-relay-manual.tar.gz`: `PENDING FINAL BUILD`
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Fixed
+
+- Fixed app icon changes leaving Windows taskbar buttons or other running instances on the previous palette.
+- Fixed reopened Codex sessions using the default profile instead of the one selected with `-p`. Addresses [#1146](https://github.com/Kuddev/pebrel/issues/1146).
+- Fixed CodeBuddy panes returning to a shell prompt instead of reopening their saved conversations after a restart.
+- Fixed backward tab leaving the cursor in place when no earlier tab stop exists; it now returns to column one.
+- Fixed middle- and right-button drags sending input to a neighboring pane and button releases reaching applications that never received the press.
+- Fixed invalid terminal margins disabling scrolling in the previously selected region.
+- Fixed cursor moves and position reports using the wrong row when an application uses a scroll region as its coordinate origin.
+- Fixed programs launched with `pebrel -e` on Windows receiving split arguments with spaces or losing empty arguments, including after a tab is duplicated or restored.
+- Fixed line-drawing characters appearing as letters after an application restored a saved cursor.
+- Fixed the terminal reporting color-scheme change notifications as unsupported when an application queried whether it was subscribed.
+
+#### Improved
+
+- Improved tray notification badges with a smaller dot in the upper-right corner, keeping the app icon recognizable.
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 修复
+
+- 修复切换应用图标后，Windows 任务栏或其他运行实例仍保留旧配色的问题。
+- 修复重新打开 Codex 会话后使用默认配置、丢失 `-p` 所选配置的问题。对应 [#1146](https://github.com/Kuddev/pebrel/issues/1146)。
+- 修复重启后 CodeBuddy 窗格停在 Shell 提示符、没有恢复各自原对话的问题。
+- 修复没有更早的制表位时，向后制表会停在原处而不回到第一列的问题。
+- 修复中键和右键跨窗格拖动时输入误入相邻窗格，以及未收到按下事件的应用仍收到松键报告的问题。
+- 修复设置无效终端边距后，原有区域不再滚动的问题。
+- 修复应用以滚动区为坐标原点时，光标移动或位置回报使用错误行号的问题。
+- 修复 Windows 下 `pebrel -e` 启动程序时拆开含空格参数、丢失空参数的问题；复制或恢复标签页后也会保留参数边界。
+- 修复应用恢复已保存的光标后，终端线条字符可能显示为字母的问题。
+- 修复应用查询配色变化通知的订阅状态时，终端误报不支持的问题。
+
+#### 改进
+
+- 缩小托盘通知圆点并移到右上角，让应用图标主体保持清晰。
+
+### Contributors
+
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+</p>
+
+- [@Kuddev](https://github.com/Kuddev)
+
+## 2.6.4 - 2026-12-01
+
+- `Pebrel-v2.6.4-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-linux-x64-preview.deb`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-windows-x64.zip`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-windows-x64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-windows-arm64.zip`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-android-universal-preview.apk`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.4-relay-manual.tar.gz`: `PENDING FINAL BUILD`
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Improved
+
+- Improved Linux and macOS directory launches to reuse the saved size of the first workspace window.
+
+#### Fixed
+
+- Fixed a macOS locale override that could display Chinese text as byte escapes in SSH terminal menus even when the remote shell set a valid UTF-8 `LANG`. Addresses [#1111](https://github.com/Kuddev/nebula/issues/1111).
+- Fixed Codex hooks and chained notifications breaking when the Linux AppImage closed. Reopening the same AppImage at a new mount path now keeps the configured hook commands. Addresses [#633](https://github.com/Kuddev/nebula/issues/633).
+- Fixed macOS video backgrounds ignoring the system Reduce Motion preference, including changes made while Pebrel is running.
+- Fixed macOS video backgrounds continuing to play after focus moved to another window. Playback now pauses and resumes when focus returns.
+- Fixed the Files drawer waiting for Git ignore checks when expanding or collapsing a directory. Ignore marks now arrive in the background.
+- Fixed Android SSH reconnecting a healthy session after returning from a document picker or the background. Selected attachments and active uploads now stay with the same tab during transport recovery.
+- Fixed the Quick Terminal shortcut on macOS leaving another app in front. The shortcut now brings the existing terminal window forward and keeps its shell running.
+- Fixed agent sessions getting stuck at a shell prompt when reopening a workspace with several tabs. The active tab resumes first, and Windows keeps track of sessions that start together.
+- Fixed losing the selected Antigravity conversation when restarting Pebrel before sending a message. Pebrel now saves the idle conversation so the same tab can resume it.
+- Fixed Windows losing the administrator workspace on restart. After a normal exit or forced termination, Pebrel restores the last saved tabs, layout and working directories separately from the ordinary workspace. Addresses [#1134](https://github.com/Kuddev/nebula/issues/1134).
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 改进
+
+- Linux 和 macOS 从指定目录启动时，首个工作区窗口会沿用已保存的大小。
+
+#### 修复
+
+- 修复 macOS 自动选择的区域设置覆盖 SSH 远端 `LANG` 的问题。远端 Shell 指定了可用的 UTF-8 区域设置时，终端菜单里的中文能正常显示。对应 [#1111](https://github.com/Kuddev/nebula/issues/1111)。
+- 修复关闭 Linux AppImage 后 Codex 钩子和串联通知失效的问题。再次打开同一份 AppImage 时，即使挂载路径改变，已配置的钩子命令也会保留。对应 [#633](https://github.com/Kuddev/nebula/issues/633)。
+- 修复 macOS 视频背景忽略系统“减少动态效果”设置的问题，运行期间切换该设置也会暂停或恢复视频。
+- 修复 macOS 视频背景在焦点切换到其他窗口后继续播放的问题，切走时暂停，焦点返回后恢复播放。
+- 修复文件侧栏展开或折叠目录时同步等待 Git 忽略规则检查的问题，忽略标记改为在后台更新。
+- 修复 Android 从附件选择器或后台返回时误断开健康 SSH 连接的问题。重连期间，已选附件和正在上传的任务会保留在同一标签中。
+- 修复 macOS 上使用快速终端快捷键后焦点仍停在其他应用的问题。快捷键现在会将原终端窗口带到前台，原有 Shell 继续运行。
+- 修复重新打开多标签工作区时，部分智能体会话停在 Shell 提示符的问题。当前标签优先恢复；在 Windows 上，同时启动的会话也能正确识别。
+- 修复选中 Antigravity 对话后、尚未发送消息就重启 Pebrel 时丢失对话的问题。重开后，原标签可接续选中的对话。
+- 修复 Windows 管理员工作区在重启后丢失的问题。正常退出或进程被强制终止后，重新打开 Pebrel 可恢复上次保存的标签、布局和工作目录，普通工作区与管理员工作区互不覆盖。对应 [#1134](https://github.com/Kuddev/nebula/issues/1134)。
+
+### Contributors
+
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/not-exist"><img src="https://avatars.githubusercontent.com/u/121529946?v=4&amp;s=96" width="48" height="48" alt="not-exist" title="not-exist" /></a>
+  <a href="https://github.com/Cec1c"><img src="https://avatars.githubusercontent.com/u/170788854?v=4&amp;s=96" width="48" height="48" alt="Cec1c" title="Cec1c" /></a>
+</p>
+
+- [@Kuddev](https://github.com/Kuddev)
+- [@not-exist](https://github.com/not-exist)
+- [@Cec1c](https://github.com/Cec1c)
 
 ## 2.6.3 - 2026-11-29
 
+- `Pebrel-v2.6.3-linux-x64-preview.AppImage`: `0da1774829fb7b2c0ec76cfece37f6435e751339318718ff9eac3612483f732a`
+- `Pebrel-v2.6.3-linux-x64-preview.deb`: `102798053dbbba2d779210391c5790b802eefbdbb1563e51db6004e195d96d4a`
+- `Pebrel-v2.6.3-linux-x64-preview.tar.gz`: `e3b0b254a1e6f59d71b6547cab386c56758a5808622ca70718f0dfe5e8a08945`
+- `Pebrel-v2.6.3-macos-arm64-preview.dmg`: `0fcb393ded13e9fc146ab0ccbdb3cb4fb6dc81e538361c8e5b252f1d89e1b212`
+- `Pebrel-v2.6.3-macos-x64-preview.dmg`: `d8c77ac0b57e35c47ec93f1189039b71e0a2aa6a66bef37dd5b1a502272ea6ce`
+- `Pebrel-v2.6.3-windows-x64.zip`: `bd483730d3b7529649d328d4b05c0e972c510a75a3f712ec40c3a7bc5d2e061b`
+- `Pebrel-v2.6.3-windows-x64-setup.exe`: `33b8d07cdca9a005b37660089f7ccb4baa98822c400c806f6965e66a40f6a1ad`
+- `Pebrel-v2.6.3-windows-arm64.zip`: `591f43ace91e45909623dab112e685cda452f21fc66abf393a51dd0a3954a8ae`
+- `Pebrel-v2.6.3-windows-arm64-setup.exe`: `b8796c7cb60116d565604545c41c4796fee76fecd88f2e97674ef58f762ba25e`
+- `Pebrel-v2.6.3-android-universal-preview.apk`: `147d67b61be1beab3d1d766dba6df07297a1f339b0fc13169db6de2521b69d03`
+- `Pebrel-v2.6.3-relay-manual.tar.gz`: `8aba9693e9b2347c0580f687f918c9b88ed227e4abc791f74b5aea2846da0a31`
+
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.6.3 and integrates the latest upstream main branch, including the 2.6.2 fixes. The changes below cover PowerShell startup and input, terminal reflow and erase behavior, SSH and SFTP transfers, Windows elevation and tray behavior, agent session recovery, and appearance. Fork features are preserved: AI command completion remains off by default, explicit AI commands keep priority over background predictions, tab titles can keep the local directory or SSH host, and automatic command output views can be turned off.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
-
-#### Added
-
-- Added DeepSeek Harness (`dsh`) alongside the other recognized agent CLIs, with its own logo and resume by saved session ID. Completion hooks need an externally installed DSH plugin: enable `ai_hooks_dsh=1` and have it call `pebrel-hook dsh` with a Claude-style JSON payload.
-- Added collapsible appearance settings. The parent entry reopens its children, and each child (terminal, cursor, interface, background) shows only its own page.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Fixed
 
-- Fixed shell initialization under PowerShell strict mode so the profile prompt renders and the native editor accepts the next command.
-- Fixed cursor displacement and scrollback jumps after repeatedly changing the terminal width; the viewport stays on the content it displayed.
-- Fixed copying a selection from the source view of terminal results, preserving line endings, blank lines and indentation.
-- Fixed erasing from the top of the terminal to a cursor on the second row keeping the first row, and an oversized delete-character request removing text left of the cursor near the right edge.
-- Fixed SSH input waiting behind pipelined SFTP uploads, and native login to gateways that grant a single session channel or disconnect during the startup probe.
+- Fixed shell initialization under PowerShell strict mode so the profile prompt renders and the native editor accepts the next command. Addresses [#1118](https://github.com/Kuddev/nebula/issues/1118).
+- Fixed cursor displacement and jumps in scrollback after repeatedly changing the terminal width. Addresses [#1091](https://github.com/Kuddev/nebula/issues/1091).
+- Fixed copying a selection from the source view of terminal results, preserving its line endings, blank lines and indentation. Addresses [#1036](https://github.com/Kuddev/nebula/issues/1036).
+- Fixed interactive SSH commands waiting behind SFTP uploads on slow connections. Addresses [#1088](https://github.com/Kuddev/nebula/issues/1088).
+- Fixed native SSH login to gateways that grant a single session channel or disconnect during a startup probe. Addresses [#634](https://github.com/Kuddev/nebula/issues/634).
+- Fixed notification hooks being configured too late when first launching Codex in WSL from a PowerShell pane. Addresses [#550](https://github.com/Kuddev/nebula/issues/550).
+- Fixed automatic WSL hook setup selecting the wrong distribution when launched by ID or running a management command.
 - Fixed SFTP folder downloads and cross-host copies treating separate links to the same directory as a cycle.
-- Fixed automatic WSL hook setup selecting the wrong distribution, and Codex hooks being configured too late when first launched from a PowerShell pane.
-- Fixed `--hold` closing a terminal after its command exits, including a pane started from the command line, while preserving the configured startup directory.
-- Fixed Escape and Ctrl+C after enhanced keyboard requests in local Windows ConPTY sessions; direct SSH and other desktops keep their negotiated protocol.
-- Fixed the first terminal ignoring the configured startup directory in an isolated elevated launch, and elevated windows discarding background sessions on close or opening an extra pane when woken.
-- Fixed PowerShell environment assignments rewriting commands and expressions as literal strings.
-- Fixed newly installed Windows sessions inheriting the installer's Redirection Guard and rejecting ordinary-user junctions or symbolic links.
-- Fixed Windows tray registration after Explorer recreates the taskbar, and the tray menu and tooltip using text outside Pebrel's display language.
-- Fixed restoring Claude Code sessions with the permission mode reported by their hooks, including bypass mode.
-- Fixed Codex TUI sessions marked `source=vscode` being rejected, thread switches inside a pane going unnoticed, and `/new` restoring the previous conversation.
-- Fixed Shift+Home and Shift+End in a local PowerShell prompt, and `ls Env:` reporting timestamp errors for environment and other non-file provider objects.
-- Fixed splits falling back to the engine default shell when an imported terminal profile is the configured default.
-- Fixed delegated tasks losing the final answer, returning the previous turn's reply, or leaving the prompt in the terminal editor after the agent changed keyboard mode.
-- Fixed local OMP sessions losing their task title after a redraw, and CodeBuddy panes reopening without their native transcript or an independent local web port.
-- Fixed regular Wayland windows using the compositor's decorations instead of Pebrel's own chrome, and macOS fullscreen losing the app chrome.
-- Fixed inline math wrapping and alt-screen overlays reporting false reflow barriers.
-
-#### Improved
-
-- Improved wallpaper composition with a shared window background and a bounded cached blur behind the sidebar and content, including a separate Mica texture for Settings and clean blur edges.
-- Improved Windows hook commands to prefer PowerShell 7 from PATH or known installation locations, with Windows PowerShell as fallback.
+- Fixed erasing from the top of the terminal to the cursor leaving the first row intact when the cursor was on the second row.
+- Fixed an oversized delete-character request clearing text to the left of the cursor near the terminal's right edge.
+- Fixed the Windows tray menu and tooltip using text outside Pebrel's display language. Addresses [#1104](https://github.com/Kuddev/nebula/issues/1104).
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.6.3，并整合了上游 main 分支的最新代码，包含 2.6.2 的修复。下面的改动覆盖 PowerShell 启动与输入、终端重排与擦除、SSH 与 SFTP 传输、Windows 提权与托盘、Agent 会话恢复以及外观设置。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测，标签标题可保留本地目录名或 SSH 主机名，命令输出自动视图可以关闭。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
-
-#### 新增
-
-- 新增对 DeepSeek Harness（`dsh`）的识别，与其他 Agent CLI 并列，显示独立图标并可按保存的会话 ID 恢复。完成通知需要外部安装的 DSH 插件：开启 `ai_hooks_dsh=1`，由插件以 Claude 风格 JSON 载荷调用 `pebrel-hook dsh`。
-- 新增可折叠的外观设置。父项可收起并重新展开子项，每个子项（终端、光标、界面、背景）只显示自己的页面。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 修复
 
-- 修复 PowerShell 启用严格模式时初始化失败的问题，启动后会显示配置文件的提示符，原生编辑器可以接收下一条命令。
-- 修复反复调整终端宽度时光标错行、回看位置跳动的问题；视口会停留在原先显示的内容上。
-- 修复终端结果原文视图的选中复制，复制的片段保留原换行、空行和缩进。
-- 修复光标在第二行时，从屏幕开头擦除到光标却保留第一行的问题，以及靠近终端右侧时删除过多字符会误删光标左侧内容的问题。
-- 修复慢速连接上进行 SFTP 上传时 SSH 终端输入长时间等待的问题，以及原生 SSH 登录到仅允许一个会话通道、或探测时会断开连接的网关时失败的问题。
+- 修复 PowerShell 启用严格模式时初始化失败的问题。启动后会显示配置文件的提示符，原生编辑器可以接收下一条命令。 对应 [#1118](https://github.com/Kuddev/nebula/issues/1118)。
+- 修复反复调整终端宽度时光标错行和回看位置跳动的问题。 对应 [#1091](https://github.com/Kuddev/nebula/issues/1091)。
+- 修复终端结果原文视图的选中复制。复制的片段保留原换行、空行和缩进。 对应 [#1036](https://github.com/Kuddev/nebula/issues/1036)。
+- 修复慢速连接上进行 SFTP 上传时，SSH 终端输入长时间等待的问题。 对应 [#1088](https://github.com/Kuddev/nebula/issues/1088)。
+- 修复原生 SSH 登录到仅允许一个会话通道、或探测时会断开连接的网关时失败的问题。 对应 [#634](https://github.com/Kuddev/nebula/issues/634)。
+- 修复在 PowerShell 窗格中首次运行 WSL 里的 Codex 时，完成通知钩子可能尚未配置的问题。 对应 [#550](https://github.com/Kuddev/nebula/issues/550)。
+- 修复按 ID 启动 WSL 或执行管理命令时，自动 Hook 配置写入错误发行版的问题。
 - 修复 SFTP 下载目录和跨主机复制时，把分别指向同一目录的链接误判为循环的问题。
-- 修复按 ID 启动 WSL 或执行管理命令时自动 Hook 写入错误发行版的问题，以及在 PowerShell 窗格中首次运行 WSL 里的 Codex 时完成通知钩子配置过晚的问题。
-- 修复 `--hold` 在命令退出后仍关闭终端的问题，包含从命令行启动的窗格，并保留配置的启动目录。
-- 修复 Windows 本地 ConPTY 会话在增强键盘请求后 Escape、Ctrl+C 失效的问题；直接 SSH 和其他桌面系统继续使用各自协商的键盘协议。
-- 修复管理员隔离启动时首个终端忽略配置启动目录的问题，以及管理员窗口关闭时丢失后台会话、唤醒隐藏工作区时额外创建窗格的问题。
-- 修复 PowerShell 环境变量赋值把命令和表达式改写为字面字符串的问题。
-- 修复 Windows 安装后启动的会话继承安装器 Redirection Guard，导致普通用户 junction 或符号链接访问失败的问题。
-- 修复 Explorer 重建任务栏后 Windows 托盘图标未重新注册的问题，以及托盘菜单与提示文字未使用 Pebrel 界面语言的问题。
-- 修复 Claude Code 恢复时丢失 Hook 已报告权限模式的问题，包括 bypass 模式。
-- 修复原生身份探测拒绝标记为 `source=vscode` 的 Codex TUI 会话、窗格内切换的对话未被跟随，以及 `/new` 后恢复旧对话的问题。
-- 修复本地 PowerShell 提示符下 Shift+Home、Shift+End 无法选择文字的问题，以及 `ls Env:` 对非文件 provider 对象读取文件时间而报错的问题。
-- 修复已将导入终端配置设为默认 Shell，分屏却回退到引擎默认 Shell 的问题。
-- 修复窗格委派的任务丢失最终答复、返回上一轮答复，以及 Agent 切换键盘模式后回车未提交、指令留在输入框的问题。
-- 修复本地 OMP 会话在重绘后丢失任务标题的问题，以及 CodeBuddy 窗格恢复时缺少原生记录或无法获得独立本地 Web 端口的问题。
-- 修复 Wayland 下普通窗口使用合成器装饰而非 Pebrel 自绘标题栏的问题，以及 macOS 全屏丢失应用外框的问题。
-- 修复行内数学公式换行与备用屏幕浮层误报重排边界的问题。
-
-#### 改进
-
-- 改进壁纸合成：统一整窗背景，侧栏与正文复用同一张有界缓存的模糊图，设置页使用独立的 Mica 纹理，并修掉模糊边缘漏底。
-- 改进 Windows Hook 命令：优先使用 PATH 或常见安装位置中的 PowerShell 7，缺失时回退 Windows PowerShell。
+- 修复光标在第二行时，从屏幕开头擦除到光标却保留第一行的问题。
+- 修复靠近终端右侧时，删除过多字符会误删光标左侧内容的问题。
+- 修复 Windows 托盘菜单和提示文字未使用 Pebrel 界面语言的问题。 对应 [#1104](https://github.com/Kuddev/nebula/issues/1104)。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/not-exist"><img src="https://avatars.githubusercontent.com/u/121529946?v=4&amp;s=96" width="48" height="48" alt="not-exist" title="not-exist" /></a>
+  <a href="https://github.com/GuangminJu"><img src="https://avatars.githubusercontent.com/u/51586231?v=4&amp;s=96" width="48" height="48" alt="GuangminJu" title="GuangminJu" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
+- [@Kuddev](https://github.com/Kuddev)
+- [@not-exist](https://github.com/not-exist)
+- [@GuangminJu](https://github.com/GuangminJu)
 
-### SHA256
+## 2.6.2 - 2026-11-29
 
-- `Pebrel-v2.6.3-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.3-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.3-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.3-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.3-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.6.2-android-universal-preview.apk`: `89e6a1764bf03b1c4fa3824e1ffc0899bea6255a173701a3c9de5ff2b29dbf41`
+- `Pebrel-v2.6.2-linux-x64-preview.AppImage`: `2465517d0373f7f55e63c842596f68b25390b2cacf9de4625b292e527c2e292a`
+- `Pebrel-v2.6.2-linux-x64-preview.deb`: `0510c1f9b88ef63b907b42c341b55b40cc64aae7fc95a5e578901136e4086202`
+- `Pebrel-v2.6.2-linux-x64-preview.tar.gz`: `d2b69e02a10f4fa32b2ef985fe01f28081f64a49143f44d770ebaa95bf23f0c2`
+- `Pebrel-v2.6.2-macos-arm64-preview.dmg`: `5ca66eed062294d6a244f4c380067d555caa1aad108b5b266d13c918df210433`
+- `Pebrel-v2.6.2-macos-x64-preview.dmg`: `6caf06208bbdad6ec6487ced08a4c30e0a22140ad598221b9fdd1f6438ad64bd`
+- `Pebrel-v2.6.2-relay-manual.tar.gz`: `551debc08ce7b99114724e5d8de1d8da9666d71fd593eb00af4a474ecc887c52`
+- `Pebrel-v2.6.2-windows-arm64-setup.exe`: `e6ad8db5d379e32ddbcf4d16dd6a7732bd3366968f30bf57415ab1c51374e760`
+- `Pebrel-v2.6.2-windows-arm64.zip`: `1d8e3dd4a5799742ad341a02f0e4f0814c5851ea5e8534520c611e8d22900923`
+- `Pebrel-v2.6.2-windows-x64-setup.exe`: `5086d741d17f52ec1331ef8c1597ade46d2f5d4c3149a7ed92ff3fcc11638fe4`
+- `Pebrel-v2.6.2-windows-x64.zip`: `078813006655f6146617e5468dfd80d8dda7b506ae9733da14c0f5ed93764082`
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Added
+
+- Added opt-in support for externally installed DSH lifecycle hooks and complete assistant answers in the existing reader. Enable `ai_hooks_dsh=1` and have the plugin invoke `pebrel-hook dsh` with a Claude-style JSON payload on stdin. Addresses [#1105](https://github.com/Kuddev/nebula/issues/1105).
+
+#### Fixed
+
+- Fixed Shift+Home and Shift+End so they select text at a local PowerShell prompt. Addresses [#1052](https://github.com/Kuddev/nebula/issues/1052).
+- Fixed `ls Env:` raising timestamp errors. Environment and other non-file provider objects retain their native properties and pipeline behavior. Addresses [#1063](https://github.com/Kuddev/nebula/issues/1063).
+- Fixed splits falling back to the engine default shell when an imported terminal profile is configured as the default. Consecutive splits preserve the profile executable and arguments. Addresses [#1074](https://github.com/Kuddev/nebula/issues/1074).
+- Fixed SSH direct login hanging when a gateway accepts a PTY but executes the startup probe through pipes on the target host. Pebrel opens the interactive shell when the target has no terminal. Verified with JumpServer/KoKo 4.10.19. Addresses [#1078](https://github.com/Kuddev/nebula/issues/1078).
+- Fixed Windows tray registration after Explorer recreates the taskbar. Addresses [#980](https://github.com/Kuddev/nebula/issues/980).
+- Fixed newly installed Windows sessions inheriting the installer's Redirection Guard and rejecting ordinary-user junctions or symbolic links. Addresses [#551](https://github.com/Kuddev/nebula/issues/551).
+- Fixed native identity discovery rejecting an owned Codex TUI user session marked as `source=vscode`. The separate shared-daemon hook delivery reports remain under investigation. Addresses [#633](https://github.com/Kuddev/nebula/issues/633).
+- Fixed restoring Claude Code sessions with the permission mode reported by their hooks, including bypass mode. Addresses [#1108](https://github.com/Kuddev/nebula/issues/1108).
+- Fixed `--hold` closing a terminal after its command exits; the option also preserves the configured startup directory. Addresses [#1098](https://github.com/Kuddev/nebula/issues/1098).
+- Fixed PowerShell environment assignments rewriting commands and expressions as literal strings. Addresses [#1092](https://github.com/Kuddev/nebula/issues/1092).
+- Fixed elevated Windows workspaces discarding background sessions on close and opening an extra pane when waking a hidden workspace. Addresses [#1082](https://github.com/Kuddev/nebula/issues/1082).
+- Fixed the first terminal ignoring the configured startup directory in an isolated elevated launch. Addresses [#1081](https://github.com/Kuddev/nebula/issues/1081).
+- Fixed Escape and Ctrl+C after enhanced keyboard requests in local Windows ConPTY sessions; direct SSH and non-Windows terminals retain their negotiated keyboard protocol. Addresses [#1080](https://github.com/Kuddev/nebula/issues/1080).
+- Fixed losing the OMP task title after the first reply triggers a message redraw with hooks disabled. Addresses [#1029](https://github.com/Kuddev/nebula/issues/1029).
+- Fixed transparent wallpaper blur edges and inconsistent light/dark window backgrounds; selected command and folder rows keep their icons aligned.
+- Fixed a delegated prompt remaining in the terminal editor when the agent changed keyboard mode before Enter was sent.
+- Fixed delegated Claude Code tasks reporting that no final message was available even when Claude supplied an answer.
+- Fixed a reply from a worker’s previous turn being returned for a newly delegated task.
+- Fixed WSL worker replies failing to reach the pane that delegated the task.
+- Fixed SSH panes retaining the Codex identity after exit when the remote Bash prompt displayed a changing clock. Addresses [#1059](https://github.com/Kuddev/nebula/issues/1059).
+- Fixed restoring the previous conversation after `/new` in a standalone Codex client. When the pane holds both threads, Pebrel matches the full thread ID beneath the empty prompt. If it cannot identify the current thread, it offers the Codex picker on restart.
+
+#### Improved
+
+- Improved Windows hook commands to prefer PowerShell 7 from PATH or known installation locations, with Windows PowerShell as fallback; existing owned hook commands remain recognized. Addresses [#1112](https://github.com/Kuddev/nebula/issues/1112).
+- Improved light and dark wallpaper composition with a shared window background, bounded cached blur, and a dedicated Settings Mica texture.
+- Improved the Settings background by blurring the configured wallpaper behind the sidebar and content and fading it at the top of the window.
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 新增
+
+- 新增外部安装的 DSH 生命周期 Hook 支持，并把完整回答接入现有阅读器。开启 `ai_hooks_dsh=1` 后，由插件调用 `pebrel-hook dsh`，通过标准输入传入 Claude 风格 JSON 载荷。对应 [#1105](https://github.com/Kuddev/nebula/issues/1105)。
+
+#### 修复
+
+- 修复本地 PowerShell 提示符下 Shift+Home、Shift+End 无法选择行内文字的问题。对应 [#1052](https://github.com/Kuddev/nebula/issues/1052)。
+- 修复 `ls Env:` 因读取文件时间而报错的问题。环境变量等非文件 provider 对象保留原生属性和管道行为。对应 [#1063](https://github.com/Kuddev/nebula/issues/1063)。
+- 修复已将导入终端配置设为默认 Shell，分屏却回退到引擎默认 Shell 的问题。连续分屏保留导入配置的程序和参数。对应 [#1074](https://github.com/Kuddev/nebula/issues/1074)。
+- 修复 SSH 网关接受 PTY、却在目标主机通过管道执行启动探测时直连登录卡住的问题。目标端没有终端时改用交互 Shell，已在 JumpServer/KoKo 4.10.19 验证。对应 [#1078](https://github.com/Kuddev/nebula/issues/1078)。
+- 修复 Explorer 重建任务栏后 Windows 托盘图标未重新注册的问题。对应 [#980](https://github.com/Kuddev/nebula/issues/980)。
+- 修复 Windows 安装后启动的会话继承安装器 Redirection Guard，导致普通用户 junction 或符号链接访问失败的问题。对应 [#551](https://github.com/Kuddev/nebula/issues/551)。
+- 修复原生身份探测拒绝已确认归属、但标记为 `source=vscode` 的 Codex TUI 用户会话的问题；共享后台 Hook 投递的独立报告仍在排查。对应 [#633](https://github.com/Kuddev/nebula/issues/633)。
+- 修复 Claude Code 恢复时丢失 Hook 已报告权限模式的问题，包括 bypass 模式。对应 [#1108](https://github.com/Kuddev/nebula/issues/1108)。
+- 修复 `--hold` 在命令退出后仍关闭终端的问题，并保留配置的启动目录。对应 [#1098](https://github.com/Kuddev/nebula/issues/1098)。
+- 修复 PowerShell 环境变量赋值把命令和表达式改写为字面字符串的问题。对应 [#1092](https://github.com/Kuddev/nebula/issues/1092)。
+- 修复 Windows 管理员窗口关闭时丢失后台会话，以及唤醒隐藏工作区时额外创建窗格的问题。对应 [#1082](https://github.com/Kuddev/nebula/issues/1082)。
+- 修复管理员隔离启动时首个终端忽略配置启动目录的问题。对应 [#1081](https://github.com/Kuddev/nebula/issues/1081)。
+- 修复 Windows 本地 ConPTY 会话在增强键盘请求后 Escape、Ctrl+C 失效的问题；直接 SSH 和其他桌面系统继续使用各自协商的键盘协议。对应 [#1080](https://github.com/Kuddev/nebula/issues/1080)。
+- 修复关闭 Hook 时 OMP 收到第一条回复后因消息重绘丢失任务标题的问题。对应 [#1029](https://github.com/Kuddev/nebula/issues/1029)。
+- 修复壁纸模糊边缘漏底及浅色、深色窗口背景层次不一致的问题，并保持选中命令行与文件夹行的图标对齐。
+- 修复 Agent 在接收委派内容后切换键盘模式，导致回车未提交、指令留在输入框的问题。
+- 修复 Claude Code 已经给出最终答复，发起委派的窗格却显示没有最终消息的问题。
+- 修复新任务刚被委派时，调用方可能收到上一轮答复的问题。
+- 修复 WSL 中的 Agent 完成任务后，发起委派的窗格收不到答复的问题。
+- 修复远端 Bash 提示符的时钟变化后，退出 Codex 的 SSH 窗格仍显示 Codex 身份的问题。对应 [#1059](https://github.com/Kuddev/nebula/issues/1059)。
+- 修复独立运行的 Codex 在 `/new` 后恢复旧对话的问题。窗格同时持有新旧两份记录时，Pebrel 会核对空输入框下方显示的完整对话 ID。无法确认时，重启后可在 Codex 中选择对话。
+
+#### 改进
+
+- 改进 Windows Hook 命令：优先使用 PATH 或常见安装位置中的 PowerShell 7，缺失时回退 Windows PowerShell，并继续识别已有的托管 Hook 命令。对应 [#1112](https://github.com/Kuddev/nebula/issues/1112)。
+- 改进浅色和深色壁纸合成，统一整窗背景，复用有界模糊缓存，并为设置页提供独立 Mica 纹理。
+- 改进设置页背景。设置壁纸后，侧栏和正文会显示同一张模糊壁纸，顶部平滑渐隐。
+
+### Contributors
+
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/yjjheizhu"><img src="https://avatars.githubusercontent.com/u/86939240?v=4&amp;s=96" width="48" height="48" alt="yjjheizhu" title="yjjheizhu" /></a>
+</p>
+
+- [@Kuddev](https://github.com/Kuddev)
+- [@yjjheizhu](https://github.com/yjjheizhu)
+- [@Aschenbath](https://github.com/Aschenbath)
 
 ## 2.6.1 - 2026-11-20
 
+```text
+35e690d01788fc26eb9175c7c3027bfc7834d783bd3ebb9f6fd99dc86dea2628  Pebrel-v2.6.1-android-universal-preview.apk
+210ad32e62a4f74f7d9c1ca8dcd47062fa7cd3b4d6df0de1a37f29ab627ec670  Pebrel-v2.6.1-linux-x64-preview.AppImage
+ea011973273a954468c74fa793010223d86d1b7243ce874ba25515aa445d2a09  Pebrel-v2.6.1-linux-x64-preview.deb
+1190f22c007ded15594476bc62730e7945c6ac05b45386d8de49906e098e5678  Pebrel-v2.6.1-linux-x64-preview.tar.gz
+0683b79912c422337128c254ad2a7449cc9bc25fdeb06ee23d7f9b54fa2512c2  Pebrel-v2.6.1-macos-arm64-preview.dmg
+eab33a95700630c0660159b0875ab0a7f3fc057c6a967860cf8c94b80400764d  Pebrel-v2.6.1-macos-x64-preview.dmg
+9656ae6d6a6ace94aa00032e008610cb3355666916af7ae95b63cbacada66c72  Pebrel-v2.6.1-relay-manual.tar.gz
+d1137609b60f9739de791487eef1dd6d09c653d03ca9e52c23a0b5bd5056d75b  Pebrel-v2.6.1-windows-arm64-setup.exe
+54be1d08514f2d3fecee8705f1bd12625a2b2c1df20437fb98356bbbcdddfdbf  Pebrel-v2.6.1-windows-arm64.zip
+f3812c572f912d419b205eee7bab943b587dcdd94c1eee4f72a3c93b2d3650ef  Pebrel-v2.6.1-windows-x64-setup.exe
+55191de815fad98fa72c7db222f20416292d8e499f33e6e2b4def020a5997417  Pebrel-v2.6.1-windows-x64.zip
+```
+
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.6.1 and integrates the latest upstream main branch. The changes below cover window and tab identity, agent session recovery, SSH channel reuse and clipboard image lifetimes. Fork features are preserved: AI command completion remains off by default, explicit AI commands keep priority over background predictions, tab titles can keep the local directory or SSH host, and automatic command output views can be turned off.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
-
-#### Added
-
-- Added `pebrel --new-instance` to start a separate desktop process with a fresh, unsaved workspace. It shares your settings and leaves both the resident instance and the saved session untouched.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Fixed
 
-- Fixed closing a busy tab or split acting on a different target when its position changed while the confirmation was open, including a pending focus change taking focus from the dialog.
-- Fixed Codex tabs reopening an older conversation. Pebrel now follows the conversation you switch to inside a pane, and recognizes the Codex navigation footer on Windows.
-- Fixed reopening to an idle shell when automatic Codex recovery is enabled and a saved tab has no thread ID; the tab now opens the Codex conversation picker.
-- Fixed local OMP conversations losing their session on restart, including redraws inside the prompt zone and PowerShell 7 sessions on Windows.
-- Fixed an SSH tab failing to notice that its prompt returned after the remote clock advanced.
+- Fixed enabling launch at login on Windows when the user’s Startup folder is missing. Addresses [#1028](https://github.com/Kuddev/pebrel/issues/1028).
+- Fixed pasting TIFF screenshots into terminal panes. Addresses [#1016](https://github.com/Kuddev/pebrel/issues/1016).
+- Fixed Windows upgrades and uninstalls removing user-edited WSL context menu registry entries.
+- Fixed opening a directory in an existing elevated Windows window ignoring the configured default shell profile. Addresses [#1042](https://github.com/Kuddev/pebrel/issues/1042).
 - Fixed SSH agent hooks dropping a complete answer that fits the message limit when unrelated tool output makes the event too large.
-- Fixed file browsing and clipboard uploads in SSH tabs whose reused connection had lost its channel setup.
-- Fixed delegated AI completions being delivered to another pane, losing the native answer, or submitting deferred input without the terminal's negotiated keyboard mode.
-- Fixed Windows installer upgrades and uninstalls removing WSL context menu entries you had edited.
-- Fixed opening a directory in an existing elevated Windows window ignoring the configured default shell profile.
-- Fixed Windows ignoring file-configured shortcut aliases such as `esc` by registering them under their native key names.
-- Fixed diagnostics and settings read errors writing new command history records to disk while `command_history_persist=0` keeps them in memory.
-
-#### Improved
-
-- Improved clipboard image retention: the 128 MiB limit per pane is derived from retained attachments instead of a paste count. Files stay at least two minutes after the receiving command or agent turn finishes, and closing a pane removes its local temporary images.
+- Fixed local OMP conversations losing their session on restart. On Windows with PowerShell 7, reopening Pebrel restores the same conversation after a normal close or forced exit. Addresses [#1027](https://github.com/Kuddev/pebrel/issues/1027).
+- Fixed terminal tabs on Windows losing their previous output when waking from sleep. Addresses [#992](https://github.com/Kuddev/pebrel/issues/992).
+- Fixed Windows ignoring the `esc` alias when configured as the shortcut to minimize the window.
+- Fixed Windows upgrades leaving the WSL context menu pointed at the previous installation directory.
+- Fixed SFTP browsing after a cached channel closes. SSH image paste now retries a temporary channel refusal once before starting the upload.
+- Fixed reopening Pebrel to an idle shell when automatic Codex recovery is enabled and a saved tab has no thread ID. The tab now opens the Codex conversation picker.
+- Fixed a close confirmation acting on the wrong tab or split when its position changed while the dialog was open.
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.6.1，并整合了上游 main 分支的最新代码。下面的改动覆盖窗口与标签身份、Agent 会话恢复、SSH 通道复用以及剪贴板图片生命周期。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测，标签标题可保留本地目录名或 SSH 主机名，命令输出自动视图可以关闭。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
-
-#### 新增
-
-- 新增 `pebrel --new-instance`，可启动一个独立的桌面进程并使用全新、不保存的工作区。它共用你的设置，同时不影响常驻实例和已保存的会话。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 修复
 
-- 修复关闭繁忙标签或分屏时，确认框打开期间位置变化会导致关错目标的问题；挂起的聚焦切换也不会再抢走对话框焦点。
-- 修复 Codex 标签重启后回到旧对话的问题。Pebrel 现在会跟随你在窗格内切换到的对话，Windows 上同样能识别 Codex 的导航提示区。
-- 修复开启 Codex 自动恢复、但标签缺少对话 ID 时，重开 Pebrel 只看到空闲 Shell 的问题；现在会在原标签打开 Codex 对话选择器。
-- 修复本地 OMP 对话在重启后丢失会话的问题，包含提示符区域重绘以及 Windows 上 PowerShell 7 的会话。
-- 修复 SSH 标签在远端时钟推进后，无法识别提示符已返回的问题。
-- 修复 SSH 上的 Agent 因无关工具输出使事件过大、而丢掉仍在消息上限内的完整答复的问题。
-- 修复复用的 SSH 连接丢失通道初始化后，文件浏览与剪贴板图片上传无法继续的问题。
-- 修复窗格委派的 AI 补全送到其他窗格、丢失原生答复，以及提交延迟输入时未使用终端协商的键盘模式的问题。
-- 修复 Windows 安装器升级或卸载时，误删用户改过的 WSL 右键菜单项的问题。
-- 修复在已打开的 Windows 管理员窗口中打开目录时，忽略配置的默认 Shell 的问题。
-- 修复 Windows 未按原生键名注册文件里配置的快捷键别名（例如 `esc`），导致别名不生效的问题。
-- 修复在 `command_history_persist=0` 只保留内存记录时，诊断输出与设置读取失败仍把新记录写入磁盘的问题。
-
-#### 改进
-
-- 改进剪贴板图片保留策略：每个窗格 128 MiB 的上限改为按保留的附件计算，不再按粘贴次数。接收图片的命令或 Agent 回合结束后，文件至少再保留两分钟；关闭窗格会删除本地临时图片。
+- 修复 Windows 用户的启动文件夹缺失时无法启用登录自启动的问题。对应 [#1028](https://github.com/Kuddev/pebrel/issues/1028)。
+- 修复 TIFF 截图无法粘贴到终端窗格的问题。对应 [#1016](https://github.com/Kuddev/pebrel/issues/1016)。
+- 修复 Windows 升级或卸载时误删用户改过的 WSL 右键菜单注册表项的问题。
+- 修复在已打开的 Windows 管理员窗口中打开目录时忽略默认 Shell 配置的问题。对应 [#1042](https://github.com/Kuddev/pebrel/issues/1042)。
+- 修复 SSH 上的 Agent 因工具输出过长而丢失完整答复的问题。答复本身未超出消息上限时会完整送达。
+- 修复本地 OMP 对话在重启后丢失会话的问题。在 Windows 的 PowerShell 7 中，正常关窗或强制退出后重新打开 Pebrel 均可恢复原对话。对应 [#1027](https://github.com/Kuddev/pebrel/issues/1027)。
+- 修复 Windows 终端标签休眠唤醒后丢失原有滚动历史的问题。对应 [#992](https://github.com/Kuddev/pebrel/issues/992)。
+- 修复 Windows 在配置文件中使用 `esc` 绑定最小化窗口时，按 Esc 键无效的问题。
+- 修复 Windows 更改安装目录升级后，WSL 右键菜单仍指向旧目录的问题。
+- 修复缓存通道关闭后 SFTP 目录无法浏览的问题。向 SSH 标签粘贴图片时，若服务器临时拒绝打开通道，会在开始上传前重试一次。
+- 修复已开启 Codex 自动恢复、但标签缺少对话 ID 时，重开 Pebrel 只看到空闲 Shell 的问题。现在会在原标签打开 Codex 对话选择器。
+- 修复关闭确认框打开期间标签或分屏位置变化后，确认操作会关错目标的问题。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/WilliamWang1721"><img src="https://avatars.githubusercontent.com/u/140129782?v=4&amp;s=96" width="48" height="48" alt="WilliamWang1721" title="WilliamWang1721" /></a>
+  <a href="https://github.com/yjjheizhu"><img src="https://avatars.githubusercontent.com/u/86939240?v=4&amp;s=96" width="48" height="48" alt="yjjheizhu" title="yjjheizhu" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
+- [@Kuddev](https://github.com/Kuddev)
+- [@WilliamWang1721](https://github.com/WilliamWang1721)
+- [@yjjheizhu](https://github.com/yjjheizhu)
 
-### SHA256
+## 2.6.0 - 2026-11-19
 
-- `Pebrel-v2.6.1-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.1-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.1-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.1-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.1-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-
-## 2.6.0 - 2026-11-20
+```text
+ddab0834fe11765ab743596574a0e97d5d1f6621601b775102aec33af4393d1c  Pebrel-v2.6.0-android-universal-preview.apk
+ff968dc63cc5d0726884c44120cb6010cf84a41b5ee71b379b95b852dceaf4db  Pebrel-v2.6.0-linux-x64-preview.AppImage
+4ffe708184416f7e4a25f41c55ec3bba74625b3a7a9fbeba2fc7f2d5e52ca903  Pebrel-v2.6.0-linux-x64-preview.deb
+11988446d425471e528b070bb2c9987b800d1b14ca3e90964cdeb38bc9dcf662  Pebrel-v2.6.0-linux-x64-preview.tar.gz
+bbf1df83ef12777ed86a88fe890c2cab01f583dfe33d0c55f35fe42914376fa9  Pebrel-v2.6.0-macos-arm64-preview.dmg
+6f5ef424aca1047dd358ab442c8499fa104c111ae2684fad76636addc5d85c46  Pebrel-v2.6.0-macos-x64-preview.dmg
+988a125c24b719efc230e076929fe24708f4dd8f6ba4dc187b25a731fa679bbe  Pebrel-v2.6.0-relay-manual.tar.gz
+728e0c2b16d788adde94ebd096a0d117e84e1125d70c360f4ace6fa28d7e4976  Pebrel-v2.6.0-windows-arm64-setup.exe
+256c9ec2f66b57bac0c3e140cd4259987b4c00b005bdec5ab2d2cce2158db12e  Pebrel-v2.6.0-windows-arm64.zip
+4d5164a4c37f3df8d0f9753d8ca5a4446936be0343f5a94247d17f22408c507e  Pebrel-v2.6.0-windows-x64-setup.exe
+a3ff96b876f508a889119e21dada94a2ff57d07070f065c274f2bbf623139186  Pebrel-v2.6.0-windows-x64.zip
+```
 
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.6.0 and integrates the latest upstream main branch. Beyond the upstream fixes listed below, this merge adds direct program launches in resident tabs, agent-raised notifications, Command Code support, the Niu shell import, explicit string key bindings and native macOS notifications. Fork features are preserved: AI command completion remains off by default, explicit AI commands keep priority over background predictions, tab titles can keep the local directory or SSH host, and automatic command output views can be turned off.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
-
-#### Added
-
-- Added direct program launches in resident tabs: `pebrel tab new` and the `ctl new-tab` control command accept a program with literal arguments, so a script can start a command in a new tab of an existing window instead of typing into a shell.
-- Added `pane.notify` to the Runtime API, so an agent can play the configured bell and show a message through the notification center, for example when an SSH key needs a touch.
-- Added recognition for the Command Code CLI, including resume and fork, next to the other supported agents.
-- Added Niu (niubash's `niu.exe`) to the terminal directory importer. Imported Niu profiles appear in the default shell picker and launch with `--login -i`.
-- Added explicit string actions to custom key bindings, so a shortcut can send fixed text or an exact control sequence instead of only a named action.
-- Added native macOS notifications: notices raised while Pebrel is in the foreground now reach Notification Center instead of only the in-app toast.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Fixed
 
-- Fixed commands typed with a leading space entering Pebrel's command history.
-- Fixed command history always writing new records to disk. Set `command_history_persist=0` in `pebrel_settings.txt` and restart to keep new records in memory only.
-- Fixed command history records being lost when several Pebrel instances save at the same time.
-- Fixed Runtime discovery files on Linux and macOS so that only the owner can read them, and generated Runtime access tokens from the operating system's secure random source.
-- Fixed SSH fallback applying a later jump host even when an earlier `ProxyCommand none` already disables the proxy.
-- Fixed redundant shell discovery at startup and when opening a pane; a cached shell is checked before launch.
-- Fixed the updater selecting an empty installer upload when a matching package was available.
+- Fixed Runtime discovery files on Linux and macOS so that only the owner can read them. Runtime access tokens now use the operating system's secure random source.
+- Fixed commands typed with a leading space appearing in Pebrel's command history.
+- Fixed command history always saving new entries to disk. Set `command_history_persist=0` in `pebrel_settings.txt` and restart to keep new entries only in memory.
+- Fixed command history records being lost when multiple Pebrel instances save at the same time.
+- Fixed SSH fallback applying a later jump host even when an earlier `ProxyCommand none` disables the proxy.
+- Fixed redundant shell discovery at startup and when opening a pane. A cached shell is checked before launch.
+- Fixed the updater selecting an empty installer upload. It now uses a usable matching package when available.
 - Fixed mouse-wheel coordinates appearing at the Bash prompt after a foreground program is killed.
-- Fixed the agent session index ignoring `PEBREL_CONFIG_DIR`, so each profile keeps its own hook session index.
+- Fixed the Agent session index ignoring `PEBREL_CONFIG_DIR`. Each profile now saves and reads its own hook session index.
 - Fixed Git worktree creation and cleanup for repositories whose directory names end with a space or newline.
-- Fixed local OSC 8 file links whose identifiers were corrupted by a UTF-8 `0x9C` collision, and preserved explicit link identities across hard wraps.
-
-#### Improved
-
-- Improved shell startup: shell discovery is cached per process instead of being rescanned at every launch.
-- Improved command history persistence: records are flushed on a background worker instead of the interface thread.
-- Improved terminal image support: PNG transfers, graphics control sequences and the reader-hint header field are accepted more broadly, and SIXEL output keeps working.
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.6.0，并整合了上游 main 分支的最新代码。除下面列出的上游修复外，本次合并还带来常驻标签页里的直接程序启动、Agent 主动通知、Command Code 支持、Niu Shell 导入、显式字符串键位以及 macOS 原生通知。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测，标签标题可保留本地目录名或 SSH 主机名，命令输出自动视图可以关闭。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
-
-#### 新增
-
-- 新增常驻标签页中的直接程序启动：`pebrel tab new` 与 `ctl new-tab` 控制命令可以带上程序及其字面参数，脚本因此能在已有窗口中新开标签页运行命令，而不必向 Shell 输入文本。
-- 新增 Runtime API 的 `pane.notify`，Agent 可触发已配置的响铃闪烁或声音，并通过通知中心显示消息，例如需要触碰 SSH 密钥时。
-- 新增对 Command Code CLI 的识别，支持恢复与分叉，与其他受支持的 Agent 并列。
-- 终端目录导入支持 Niu（niubash 的 `niu.exe`）。导入后的 Niu 配置会出现在默认 Shell 下拉中，以 `--login -i` 启动。
-- 新增自定义键位的显式字符串动作，快捷键可以直接发送固定文本或精确的控制序列，而不只限于具名动作。
-- 新增 macOS 原生通知：Pebrel 在前台时产生的提醒会进入通知中心，而不再只显示应用内提示。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 修复
 
+- 修复 Linux 和 macOS 的 Runtime 发现文件权限，仅允许文件所有者读取。Runtime 访问令牌改用系统的安全随机源生成。
 - 修复以空格开头的命令被写入 Pebrel 命令历史的问题。
 - 修复命令历史总是将新记录写入磁盘的问题。在 `pebrel_settings.txt` 中设置 `command_history_persist=0` 并重启，新记录仅保留在内存中。
 - 修复多个 Pebrel 实例同时保存命令历史时记录丢失的问题。
-- 修复 Linux 和 macOS 的 Runtime 发现文件权限，仅允许文件所有者读取；Runtime 访问令牌改用系统的安全随机源生成。
 - 修复 SSH 回退解析在前面的 `ProxyCommand none` 已关闭代理时，仍套用后续跳板机的问题。
-- 修复启动和打开窗格时重复扫描 Shell 的问题；启动前会检查缓存中的 Shell 是否仍可用。
-- 修复更新器误选空安装包的问题；有可用的匹配安装包时会选用可用包。
+- 修复启动和打开窗格时重复扫描 Shell 的问题。启动前会检查缓存中的 Shell 是否仍可用。
+- 修复更新器误选空安装包的问题。有可用的匹配安装包时，会选用可用包。
 - 修复 Bash 前台程序被强制结束后，滚动滚轮会向提示符输入鼠标坐标的问题。
-- 修复 Agent 会话索引忽略 `PEBREL_CONFIG_DIR` 的问题；各配置目录分别保存和读取自己的 Hook 会话索引。
+- 修复 Agent 会话索引忽略 `PEBREL_CONFIG_DIR` 的问题。各配置目录分别保存和读取自己的 Hook 会话索引。
 - 修复仓库目录名以空格或换行结尾时，Git 工作树无法创建和清理的问题。
-- 修复本地 OSC 8 文件链接的标识符被 UTF-8 `0x9C` 碰撞破坏的问题，并在硬换行后保留显式链接身份。
-
-#### 改进
-
-- 改进 Shell 启动：Shell 发现结果按进程缓存，不再每次启动都重新扫描。
-- 改进命令历史持久化：记录改由后台工作器写入，不再占用界面线程。
-- 改进终端图像支持：更广泛地接受 PNG 传输、图形控制序列与读端提示头字段，同时保留 SIXEL 输出。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/drchiodo"><img src="https://avatars.githubusercontent.com/u/30090207?v=4&amp;s=96" width="48" height="48" alt="drchiodo" title="drchiodo" /></a>
+  <a href="https://github.com/not-exist"><img src="https://avatars.githubusercontent.com/u/121529946?v=4&amp;s=96" width="48" height="48" alt="not-exist" title="not-exist" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
-
-### SHA256
-
-- `Pebrel-v2.6.0-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.0-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.0-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.0-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.6.0-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- [@Kuddev](https://github.com/Kuddev)
+- [@drchiodo](https://github.com/drchiodo)
+- [@not-exist](https://github.com/not-exist)
 
 ## 2.5.9 - 2026-11-16
 
+```text
+ceb9ee8f469e0c3a0114ddad6d3430d580482b9939fbbca87d4d61860d0a2370  Pebrel-v2.5.9-android-universal-preview.apk
+dd72086b7af9aa9998e912f87d0faf593c800a2e9fbe5b40fec26d9e51a5e0eb  Pebrel-v2.5.9-linux-x64-preview.AppImage
+4f7c5fd6d4873f89565f51431f2bc432676ac3d0351438716a98770d6ed5cac1  Pebrel-v2.5.9-linux-x64-preview.deb
+ce14c50b9033e917ac2e4c829ba46e9eddb1a7db195cdefa48cdd9a8b9c25085  Pebrel-v2.5.9-linux-x64-preview.tar.gz
+8c4a72156f5aad2682c8cfb21964d1393be36d9aa29ac5ecb150b3560e68d56f  Pebrel-v2.5.9-macos-arm64-preview.dmg
+ca6221af6e2866359d5849a03198d270fc96de7ca78ba757f5d97291716d6967  Pebrel-v2.5.9-macos-x64-preview.dmg
+b2ec02fe16a917082e4ff8e8951af81c17c98bc4c64b315c1a0ed58663584658  Pebrel-v2.5.9-relay-manual.tar.gz
+72824426933ad1e8f8628f663e65a09a78e514823eef938848faf958e16075ca  Pebrel-v2.5.9-windows-arm64-setup.exe
+d83c8e904cadb72f6c9fdd86f4008722c890422232dcb179776abbdb047562d8  Pebrel-v2.5.9-windows-arm64.zip
+2907bd6b11cdf427b90573dce128b5fa7fbe82d9776def4ba673cedd552a3da9  Pebrel-v2.5.9-windows-x64-setup.exe
+140514042062641feb09484cf00f5e9fcc6344b84d949ca2e67fbb8025926cd5  Pebrel-v2.5.9-windows-x64.zip
+```
+
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.5.9 and integrates the latest upstream main branch, where the workspace crates and their directories are renamed from `nebula_*` to `pebrel_*`. Fork features are preserved: AI command completion remains off by default, and explicit AI commands keep priority over background predictions.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Added
 
-- Added an option to keep the local directory or SSH host in tab titles. Hovering a tab still shows the current AI task.
-- Added a switch that turns automatic command output views off. Matched output then keeps the terminal's own colors and layout, and views opened by hand still work.
+- Added an option to keep the local directory or SSH host in tab titles. The current AI task remains visible on hover.
+- Added the option to delete selected files, symbolic links, or empty folders from the SFTP file drawer after confirmation.
+- Added manual sleep and optional automatic sleep for idle local tabs. Waking a tab starts a fresh shell in its previous directory and restores recent terminal output.
 
 #### Fixed
 
-- Fixed panes losing their output when a command produced no text.
-- Fixed directional pane focus being lost after leaving a zoomed pane.
-- Fixed LaTeX underbraces not stretching across their expression.
-- Fixed formula parsing failing on Unicode control symbols.
-- Fixed terminal cell size queries going unanswered at PTY startup and after a resize.
-- Fixed macOS agent hook sockets truncating a delayed message.
-- Fixed terminal focus not returning when automatic command results are hidden.
-- Fixed portable Windows copies not being offered the matching ZIP update.
+- Fixed macOS agent hook connections closing before a delayed message arrived.
+- Fixed tab groups filling the entire row on hover. The title and guide line now highlight.
+- Fixed low contrast in the Linux Settings navigation when the window background is translucent.
+- Fixed image paste staying blocked after a Linux pane reached its 32-image quota and the earlier work had finished.
+- Fixed the About page showing Windows on other desktop platforms.
+- Fixed wrapped formulas losing alignment when partly scrolled out of view and the terminal still has their source lines. Columns stay in place, and gaps no longer activate nearby links.
+- Fixed local file links broken by UTF-8 truncation when the original path can be recovered from the link.
+- Fixed terminal stalls when saving directory history. Recent directories remain available in memory if the history file cannot be locked.
+- Fixed Antigravity subagents taking over the foreground session or marking its turn complete.
+- Fixed wide terminal glyphs overlapping the next cell.
 
 #### Improved
 
-- Improved stored data naming: new files use Pebrel names while the previous Nebula names are still read, and adopting legacy files preserves current data.
+- Improved desktop text rendering with grayscale antialiasing by default. Use `pebrel.luau` to choose system or subpixel antialiasing. Subpixel mode requires an opaque window and platform support.
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.5.9，并整合了上游 main 分支的最新代码，其中工作区各 crate 及其目录由 `nebula_*` 改名为 `pebrel_*`。fork 自有功能全部保留：AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 新增
 
-- 新增标签标题选项，可保留本地目录名或 SSH 主机名；悬停标签仍可查看当前 AI 任务。
-- 新增关闭命令输出自动视图的开关。关闭后匹配的输出保留终端原有颜色与排版，手动打开的视图仍然可用。
+- 新增标签标题选项，可保留本地目录名或 SSH 主机名。悬停标签仍可查看当前 AI 任务。
+- 新增 SFTP 文件抽屉的删除操作，确认后可删除所选文件、符号链接和空目录。
+- 新增空闲本地标签的手动休眠和可选的自动休眠。唤醒时在原目录启动新的 Shell，并恢复近期终端输出。
 
 #### 修复
 
-- 修复命令没有文本输出时窗格不保留任何输出的问题。
-- 修复离开缩放窗格后方向键焦点丢失的问题。
-- 修复 LaTeX 下花括号未跨整个表达式的问题。
-- 修复公式解析遇到 Unicode 控制符号会失败的问题。
-- 修复终端单元格尺寸查询在 PTY 启动与调整窗口后没有回答的问题。
-- 修复 macOS 上 Agent hook 套接字截断延迟消息的问题。
-- 修复隐藏命令输出自动结果后焦点未回到终端的问题。
-- 修复便携版 Windows 副本未获得匹配 ZIP 更新包的问题。
+- 修复 macOS 上助手 Hook 连接在延迟消息到达前就被关闭的问题。
+- 修复鼠标悬停时标签分组整行被填色的问题，现在只高亮标题和引导线。
+- 修复 Linux 窗口背景半透明时设置导航文字对比度过低的问题。
+- 修复 Linux 同一窗格粘贴 32 张图片后，即使之前的任务已结束也无法继续粘贴的问题。
+- 修复其他桌面平台的关于页误显示 Windows 的问题。
+- 修复终端仍保留公式源行时，换行公式部分滚出视区后的错位。固定列保持原位，点击空白不会误开邻近链接。
+- 修复因 UTF-8 截断而失效的本地文件链接，可在路径能够从链接中恢复时打开原文件。
+- 修复保存目录历史时终端卡顿的问题。无法锁定历史文件时，仍可使用内存中的近期目录。
+- 修复 Antigravity 子会话接管前台会话或将前台任务误标为完成的问题。
+- 修复终端宽字形覆盖相邻单元格的问题。
 
 #### 改进
 
-- 改进存储数据命名：新文件使用 Pebrel 名称，同时仍读取旧的 Nebula 名称，迁移旧文件时保留当前数据。
+- 改进桌面文字的抗锯齿，默认使用灰度模式，可在 `pebrel.luau` 中选择系统或子像素模式。子像素模式需要平台支持，且窗口须为不透明。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/whitoud"><img src="https://avatars.githubusercontent.com/u/54259693?v=4&amp;s=96" width="48" height="48" alt="whitoud" title="whitoud" /></a>
+  <a href="https://github.com/Cec1c"><img src="https://avatars.githubusercontent.com/u/170788854?v=4&amp;s=96" width="48" height="48" alt="Cec1c" title="Cec1c" /></a>
+  <a href="https://github.com/not-exist"><img src="https://avatars.githubusercontent.com/u/121529946?v=4&amp;s=96" width="48" height="48" alt="not-exist" title="not-exist" /></a>
+  <a href="https://github.com/onlynet"><img src="https://avatars.githubusercontent.com/u/21923781?v=4&amp;s=96" width="48" height="48" alt="onlynet" title="onlynet" /></a>
+  <a href="https://github.com/Sakyvo"><img src="https://avatars.githubusercontent.com/u/169263722?v=4&amp;s=96" width="48" height="48" alt="Sakyvo" title="Sakyvo" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
+- [@Kuddev](https://github.com/Kuddev)
+- [@whitoud](https://github.com/whitoud)
+- [@Cec1c](https://github.com/Cec1c)
+- [@not-exist](https://github.com/not-exist)
+- [@onlynet](https://github.com/onlynet)
+- [@Sakyvo](https://github.com/Sakyvo)
 
-### SHA256
+## 2.5.8 - 2026-11-14
 
-- `Pebrel-v2.5.9-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.9-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.9-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.9-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.9-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-
-## 2.5.8 - 2026-11-15
+```text
+547389aa667e09dd2bca05ce28f775f2094feb9c26710d772b477934a4460603  Pebrel-v2.5.8-android-universal-preview.apk
+ef562584dc6d305d7eddbbcede98c9d1e93819e3f7a4e7495640ba60b371f039  Pebrel-v2.5.8-linux-x64-preview.AppImage
+ea2f40da780daa1e2163a7b1c70953c166ddfff7873a5b5de0a6e564cb808c32  Pebrel-v2.5.8-linux-x64-preview.deb
+9cea897873640953a4617369433ffcd839bd633109cdc23da8f7cea6a3f40c33  Pebrel-v2.5.8-linux-x64-preview.tar.gz
+43e386f17c7cf5b56af478ea0bd93491ac3d5c77482c92636d1456f8385932f2  Pebrel-v2.5.8-macos-arm64-preview.dmg
+b1f5b4aa3b7d23b54969c5f499b9a2850a4f2fd5f6a328b3ae04b21f927ce5d8  Pebrel-v2.5.8-macos-x64-preview.dmg
+4e0f22a190012fe3c13b7bde1d03890a977f2f68d21f5ad6c39724bb0ba63cb8  Pebrel-v2.5.8-relay-manual.tar.gz
+be8227525e65a8e7b9fc7115972970cff8cce4fe64796f1a50b003e9608efa30  Pebrel-v2.5.8-windows-arm64-setup.exe
+babff4e96dfff7ccbc2021b2e49464574ed046d72c878f6ff75acd34ce2d6e30  Pebrel-v2.5.8-windows-arm64.zip
+20f67a7d3e51504228903bd74d24a52dc6079dfd72631788fae8f55f6742eb16  Pebrel-v2.5.8-windows-x64-setup.exe
+6df0f0203357de4403d013c802446326f0938bc29d575fc869d295b1c7ff806e  Pebrel-v2.5.8-windows-x64.zip
+```
 
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.5.8 and integrates the latest upstream main branch, while keeping the fork's own features. AI command completion remains off by default, and explicit AI commands keep priority over background predictions.
+macOS, Linux, and Android downloads are Preview builds.
 
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+#### Added
+
+- Added renaming for saved command groups. Addresses [#660](https://github.com/Kuddev/nebula/issues/660).
+- Added an Android conversation view for supported agents in SSH terminals, with sent messages, agent status, and edited files in the timeline.
+- Added editable Android shortcuts and grouped the fields in the SSH connection form.
 
 #### Fixed
 
-- Fixed built-in command palette labels showing Chinese while the rest of the interface is set to English.
+- Fixed vertical dragging in the tab sidebar so tabs can be reordered again.
+- Fixed uneven sizes and alignment of shell and host icons in tab rows and pickers.
+- Fixed split tabs showing a generic icon instead of the focused shell's icon.
+- Fixed the sidebar activity indicator so it shares the close button's center.
+- Fixed SFTP refresh and parent navigation when the current directory has been deleted. Addresses [#974](https://github.com/Kuddev/nebula/issues/974).
+- Fixed Android SSH tabs dropping after a network change or when the device goes to sleep.
+- Fixed the white plate behind the Android launcher icon on launchers that support adaptive icons.
+- Fixed automatic Android host icons overwriting role icons such as Docker or server.
+- Fixed Android SFTP uploads rejecting batches when the JSON encoder escapes Base64 characters.
+- Fixed built-in command palette labels displaying Chinese when English is selected.
 - Fixed repeated disk writes during frequent agent events when the session details have not changed.
-- Fixed prompt clicks in older remote Bash sessions by falling back to the positioning path those shells support.
+
+#### Improved
+
+- Improved Android SFTP uploads by preparing the next batch while the current batch is sent.
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.5.8，并整合了上游 main 分支的最新代码，同时保留 fork 自有功能。AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测。
+macOS、Linux 和 Android 下载为预览版。
 
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+#### 新增
+
+- 新增已保存命令分组的重命名。对应 [#660](https://github.com/Kuddev/nebula/issues/660)。
+- 新增 Android SSH 终端内受支持助手的对话视图，时间线可显示已发送消息、助手状态和改动文件。
+- 新增 Android 自定义快捷键编辑，并将 SSH 连接表单按用途分组。
 
 #### 修复
 
-- 修复界面已选英文时，命令面板的内置命令仍显示中文的问题。
-- 修复助手频繁上报事件、但会话信息未发生变化时反复写盘的问题。
-- 修复老版本远程 Bash 会话中的提示符点击，改为回退到这些 Shell 支持的定位方式。
+- 修复侧栏标签不能上下拖动排序的问题。
+- 修复标签行和选择器中 Shell 与主机图标大小不一、对齐不齐的问题。
+- 修复分屏标签只显示通用图标的问题，现在显示聚焦窗格的 Shell 图标。
+- 修复侧栏运行状态图标偏移的问题，使它与关闭按钮共用同一中心。
+- 修复 SFTP 当前目录被删除后，刷新和返回上一级失效的问题。对应 [#974](https://github.com/Kuddev/nebula/issues/974)。
+- 修复 Android 在切换网络或设备休眠时 SSH 标签页掉线的问题。
+- 修复支持自适应图标的 Android 启动器给应用图标加白底的问题。
+- 修复 Android 自动识别主机系统图标时覆盖 Docker、服务器等用途图标的问题。
+- 修复 Android 对 Base64 字符进行 JSON 转义时，SFTP 上传批次被拒绝的问题。
+- 修复选用英文时，命令面板的内置命令仍显示中文的问题。
+- 修复助手频繁报告状态、但会话信息未变时反复写盘的问题。
+
+#### 改进
+
+- 改进 Android SFTP 上传，在传输当前批次时准备下一批数据。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/Aschenbath"><img src="https://avatars.githubusercontent.com/u/184111764?v=4&amp;s=96" width="48" height="48" alt="Aschenbath" title="Aschenbath" /></a>
+  <a href="https://github.com/Celestial-0"><img src="https://avatars.githubusercontent.com/u/156834902?v=4&amp;s=96" width="48" height="48" alt="Celestial-0" title="Celestial-0" /></a>
+  <a href="https://github.com/not-exist"><img src="https://avatars.githubusercontent.com/u/121529946?v=4&amp;s=96" width="48" height="48" alt="not-exist" title="not-exist" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
-
-### SHA256
-
-- `Pebrel-v2.5.8-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.8-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.8-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.8-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.8-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- [@Kuddev](https://github.com/Kuddev)
+- [@Aschenbath](https://github.com/Aschenbath)
+- [@Celestial-0](https://github.com/Celestial-0)
+- [@not-exist](https://github.com/not-exist)
 
 ## 2.5.7 - 2026-11-13
 
+```text
+c1e61e4ed207ccbb6212ccecbffb6a06ebe242e961814a16b2d5ec0c00ab2b74  Pebrel-v2.5.7-linux-x64-preview.AppImage
+5e4f836f09a472f22d5ec96467b9227887933367f66810a127465b848728ef66  Pebrel-v2.5.7-linux-x64-preview.deb
+19175364d4dadd0e1745af48c87ab5f6c282616033a3b73c8c52a621385bc75c  Pebrel-v2.5.7-linux-x64-preview.tar.gz
+b0f3a72f9d702e902b6f6973cfd86534ebf809ab3b512dc056ed17d0f3b3a308  Pebrel-v2.5.7-macos-arm64-preview.dmg
+e99de07a91d299ad3982292bdea025b1325ee0d9b50d1fd39b0d40a4e67c9410  Pebrel-v2.5.7-macos-x64-preview.dmg
+fc39e94fcc1eed82c33f718ba7349ae012da806e5fd223bfc7197c785e13793f  Pebrel-v2.5.7-windows-x64.zip
+f5d6c7684565cda9ec4159592e43a02d96cb10f437a075060c4248f8dde21290  Pebrel-v2.5.7-windows-x64-setup.exe
+9bb812a6a8c8cc0f68449810281a317d8a3fc3711a13d77f62a9d5f578fa81ed  Pebrel-v2.5.7-windows-arm64.zip
+31937d63d192cad33d7a343ccabcf165d6c3d42fd2b32b95e0bc9e4771db72ed  Pebrel-v2.5.7-windows-arm64-setup.exe
+6343c1e52d09dfcbd3f9293c053bf20e5bd068b8cec812ec9d10a23ca89a3fb7  Pebrel-v2.5.7-android-universal-preview.apk
+5f2f9917b13ed4a5477d099a0ac7bbfcb133742613a7f4e0be6ecf58fb4b944c  Pebrel-v2.5.7-relay-manual.tar.gz
+```
+
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.5.7 and integrates the latest upstream main branch, while keeping the fork's own features. AI command completion remains off by default, and explicit AI commands keep priority over background predictions.
+macOS, Linux, and Android downloads are Preview builds.
 
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+#### Improved
 
-#### Added
-
-- Rename saved command groups from the pencil button on the group row. Built-in and ungrouped entries cannot be renamed, duplicate or invalid names are rejected, and the commands already inside a group keep their membership and order. This comes from the upstream main branch.
+- Improved tab recognition with a fixed icon before each title. Shell and tab type icons fill that spot by default, with activity still shown at the trailing edge. Addresses [#871](https://github.com/Kuddev/nebula/issues/871).
 
 #### Fixed
 
-- Kept the fork's guarded group deletion in the command palette while merging upstream: virtual platform catalogues and unknown system groups still offer no delete action, while the shared built-in folder still clears its commands.
+- Fixed display formulas reverting to source when scrolled partly out of view and their source rows are still retained by the terminal. Addresses [#909](https://github.com/Kuddev/nebula/issues/909).
+- Fixed LaTeX underbraces so they span the expression above them.
+- Fixed annotated LaTeX arrows so their shafts extend to fit the labels.
+- Fixed inline formulas ending at the right edge of a terminal row being rejected because of text on the next line. Addresses [#772](https://github.com/Kuddev/nebula/issues/772).
+- Fixed empty command output streams so the stream switcher stays visible and copying leaves the clipboard intact. Addresses [#900](https://github.com/Kuddev/nebula/issues/900).
+- Fixed directional pane shortcuts skipping the nearest pane when exiting zoom.
+- Fixed shared Codex backends on Linux assigning a conversation to the wrong terminal pane. Addresses [#633](https://github.com/Kuddev/nebula/issues/633).
+- Fixed Windows portable copies downloading a setup executable they cannot use. The update dialog offers the matching ZIP instead. Addresses [#533](https://github.com/Kuddev/nebula/issues/533).
+- Fixed Android SSH reconnection opening a new workspace when the previous one has stopped. A running workspace still reconnects to the same shell. Addresses [#794](https://github.com/Kuddev/nebula/issues/794).
+- Fixed the background color of opaque Sixel images when reverse video is active.
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.5.7，并整合了上游 main 分支的最新代码，同时保留 fork 自有功能。AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测。
+macOS、Linux 和 Android 下载为预览版。
 
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+#### 改进
 
-#### 新增
-
-- 命令面板的分组行新增铅笔按钮，可重命名已保存的命令组。内置分组与未分组条目不能改名，重复或非法名称会被拒绝，组内已有命令的归属与顺序保持不变。该功能来自上游 main 分支。
+- 改进标签识别：标题前默认显示 Shell 或标签类型图标，占位宽度固定，运行状态仍在右侧。对应 [#871](https://github.com/Kuddev/nebula/issues/871)。
 
 #### 修复
 
-- 合并上游代码时保留了 fork 的命令组删除限制：虚拟平台分组与未知系统分组仍不提供删除操作，共享的内置分组仍可清空其中的命令。
+- 修复块级公式部分滚出屏幕后退回源码的问题。终端仍保留公式源行时，会继续显示可见部分。对应 [#909](https://github.com/Kuddev/nebula/issues/909)。
+- 修复 LaTeX 下括号过短的问题，使它覆盖上方表达式。
+- 修复带标注的 LaTeX 箭头过短的问题，使箭杆按标注宽度伸展。
+- 修复行内公式刚好在终端行末闭合时，被下一行文字误判而不渲染的问题。对应 [#772](https://github.com/Kuddev/nebula/issues/772)。
+- 修复切到空命令输出流时视图消失的问题。仍可切回其他输出流，复制空流不会覆盖剪贴板。对应 [#900](https://github.com/Kuddev/nebula/issues/900)。
+- 修复退出分屏放大时，方向快捷键跳过相邻窗格的问题。
+- 修复 Linux 上共享 Codex 后台将对话关联到错误窗格的问题。对应 [#633](https://github.com/Kuddev/nebula/issues/633)。
+- 修复 Windows 便携版误下无法使用的安装程序的问题。更新弹窗会提供对应架构的 ZIP。对应 [#533](https://github.com/Kuddev/nebula/issues/533)。
+- 修复 Android SSH 重连时，原工作区停止后另起工作区的问题。仍在运行的工作区可重连到原 Shell。对应 [#794](https://github.com/Kuddev/nebula/issues/794)。
+- 修复反色模式下不透明 Sixel 图像的背景颜色错误。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
-
-### SHA256
-
-- `Pebrel-v2.5.7-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.7-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.7-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.7-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.7-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- [@Kuddev](https://github.com/Kuddev)
 
 ## 2.5.6 - 2026-11-13
 
+```text
+fc48b87619bee08e4a1f6af266bb69d968276ed5fbf0043df4001bd12e7201ce  Pebrel-v2.5.6-android-universal-preview.apk
+dcce7fdab70119d7b1216089a0370b02501f47f04c9911dbd001beae503ee80b  Pebrel-v2.5.6-linux-x64-preview.AppImage
+dc27eee18ae3771e816c58cb344156509452598036a0d83acef42a2cbbadf3d2  Pebrel-v2.5.6-linux-x64-preview.deb
+072ae0467dba53f2c32b6ee1985e2a535b0431ba675429a24e2beac009e28533  Pebrel-v2.5.6-linux-x64-preview.tar.gz
+c969278251b0bb0d80b885fb3e4c68220b34119a9ba58ffa5f99adf3ae309ed5  Pebrel-v2.5.6-macos-arm64-preview.dmg
+dfc2b0d667333732c8780616892f0c0c769d1b877df22cc78c300a646951b7b3  Pebrel-v2.5.6-macos-x64-preview.dmg
+13fc7f9cef7997f7f9161c55d81b5993f635f68178ccc1adcf7ff6177ec96126  Pebrel-v2.5.6-relay-manual.tar.gz
+e6559dd70ea7f8cb65766102da52c31c83f4593ef3a08639faab5620c6794235  Pebrel-v2.5.6-windows-arm64-setup.exe
+2d95e4641f9554cb8f8fd3df9ff32c6e72a2199d5a67c8f4242a2d1fdd1efc43  Pebrel-v2.5.6-windows-arm64.zip
+8454f8e2c8de64a2b4fb159a8d712cda3f148cb7e14e7c194a1ca76811958d86  Pebrel-v2.5.6-windows-x64-setup.exe
+079c6409cd5fcf8bc173deb482e5a916bf99d8aedbd2a4c928babf1e768187cd  Pebrel-v2.5.6-windows-x64.zip
+```
+
 ### English
 
-This fork release aligns its package version with upstream Pebrel 2.5.6 and integrates the latest upstream main branch, while keeping the fork's own features. AI command completion remains off by default, and explicit AI commands keep priority over background predictions.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Added
 
-- Inline Sixel images in desktop terminal panes: programs that emit Sixel can display images in place, alongside the existing OSC 1337 and Kitty image protocols. This comes from the upstream main branch.
+- Added Sixel inline images to desktop terminal panes. Programs that emit Sixel can display images in place. Addresses [#214](https://github.com/Kuddev/nebula/issues/214).
 
 #### Fixed
 
-- Kept the fork's ended-session mouse and paste guard and its saved window geometry restore from regressing during the upstream merge; both behaviors remain enforced in this build.
-
-#### Improved
-
-- AI command hooks now wait for a local connection to become readable instead of sleeping on a fixed interval, reducing idle work without changing shutdown responsiveness.
+- Fixed terminal cell size queries at startup so graphics tools can receive a reply without writing more output.
 
 ### 中文
 
-本定制分支把包版本对齐到上游 Pebrel 2.5.6，并整合了上游 main 分支的最新代码，同时保留 fork 自有功能。AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 新增
 
-- 桌面终端新增 Sixel 行内图片：程序输出 Sixel 图像时可直接显示在终端里，与已有的 OSC 1337、Kitty 图片协议并存。该功能来自上游 main 分支。
+- 桌面终端新增 Sixel 行内图片支持。程序输出 Sixel 图像时，图片会直接显示在终端里。对应 [#214](https://github.com/Kuddev/nebula/issues/214)。
 
 #### 修复
 
-- 在合并上游代码时保留了 fork 的会话结束后鼠标/粘贴输入拦截与已保存窗口几何恢复，两项行为在本版本中仍然生效，未发生回退。
-
-#### 改进
-
-- AI 命令钩子改为等待本地连接可读，而不是按固定间隔休眠；减少空闲时的无效工作，关闭时的响应速度不变。
+- 修复终端启动时单元格尺寸查询的回复延后问题。图形工具无需继续输出就能收到尺寸。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/JoyElliot"><img src="https://avatars.githubusercontent.com/u/72300219?v=4&amp;s=96" width="48" height="48" alt="JoyElliot" title="JoyElliot" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
+- [@JoyElliot](https://github.com/JoyElliot) ([#827](https://github.com/Kuddev/pebrel/pull/827))
 
-### SHA256
+## 2.5.5 - 2026-11-13
 
-- `Pebrel-v2.5.6-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.6-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.6-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.6-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.6-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+```text
+a6849bd0ec2e194332ed14ec4e8720a35f283383cce128b8a8d0bc59170ebf74  Pebrel-v2.5.5-android-universal-preview.apk
+21e80270202d6e8e383858e481a997e42c0408ffe41f1a6329150ef110efbeec  Pebrel-v2.5.5-linux-x64-preview.AppImage
+2a681838080877b8e1ad8d9bb632b67c8de2e9b29174972b257e4d48ae05a84c  Pebrel-v2.5.5-linux-x64-preview.deb
+7cd3de5ea8ab7f230126d5ce5637607c77312a2ef8c6fd1a784039da54ec9e69  Pebrel-v2.5.5-linux-x64-preview.tar.gz
+9b44d25396ccd2594d2215e1fba25312f831af9d2fc4019763f5750fbd510c55  Pebrel-v2.5.5-macos-arm64-preview.dmg
+d0693b28b5856d16ac533a3a896dd903618765c4e28c216bfce139ac2eb889e7  Pebrel-v2.5.5-macos-x64-preview.dmg
+9246284ed20415669889d241ba212eaff3a6ab9302f6ab35f4c6d6bb4d5b66d8  Pebrel-v2.5.5-relay-manual.tar.gz
+d62f699e457c8a56c302ca186d86ffbe748e8d52b6e4ede601a68a7706e28a41  Pebrel-v2.5.5-windows-arm64-setup.exe
+81706559b651169f51bb4b18d52ac0793b4fb64dd0025c96ca52ebd433812a5d  Pebrel-v2.5.5-windows-arm64.zip
+af448fb366500475e0fc95ca4e78953cdf4efebde54fbe96d447d54017a4b9cc  Pebrel-v2.5.5-windows-x64-setup.exe
+4edcde3b246c848004bd4dba9eb60b8c1b857697846e4fbda5e3c1987545dcec  Pebrel-v2.5.5-windows-x64.zip
+```
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Fixed
+
+- Fixed zsh click positioning after pressing Left, Right, or Option+Left/Right. Addresses [#963](https://github.com/Kuddev/nebula/issues/963).
+- Fixed a crash when a Markdown or terminal formula contains an unsupported Unicode control symbol. The original formula text stays visible. Addresses [#911](https://github.com/Kuddev/nebula/issues/911).
+
+#### Improved
+
+- Improved how quickly agent activity updates on Linux and macOS by waking the listener as soon as a connection arrives.
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 修复
+
+- 修复 zsh 中按左右方向键或 Option+左右方向键后，鼠标点击无法定位光标的问题。对应 [#963](https://github.com/Kuddev/nebula/issues/963)。
+- 修复 Markdown 和终端公式遇到不支持的 Unicode 控制符号时的崩溃，保留公式原文。对应 [#911](https://github.com/Kuddev/nebula/issues/911)。
+
+#### 改进
+
+- 改进 Linux 和 macOS 的 Agent 状态更新速度，连接到达时立即唤醒监听线程。
+
+### Contributors
+
+<p>
+  <a href="https://github.com/not-exist"><img src="https://avatars.githubusercontent.com/u/121529946?v=4&amp;s=96" width="48" height="48" alt="not-exist" title="not-exist" /></a>
+</p>
+
+- [@not-exist](https://github.com/not-exist) ([#915](https://github.com/Kuddev/pebrel/pull/915))
+
+## 2.5.4 - 2026-11-13
+
+```text
+4b869df3194fd0e4a1ead1eaad79833674d88419841859b4c133cfaf82436655  Pebrel-v2.5.4-android-universal-preview.apk
+46acb47b5fd2a9c2acdd01230a84de1ee7430e08e1dfb8a5be8438a65bd92b37  Pebrel-v2.5.4-linux-x64-preview.AppImage
+29be33b4aabe4320502d72dba95f8664df2e118f5f122905200fb36acd3f6604  Pebrel-v2.5.4-linux-x64-preview.deb
+f5ba273f9ed89aaa1e8ed296aaf1df1a997eeb472bb1bc1ba42d36fd9476a6d0  Pebrel-v2.5.4-linux-x64-preview.tar.gz
+16cc518428122ef8a6207e51e7146b2ba14ac5b9e8df8864d1318f9b7c9d54e3  Pebrel-v2.5.4-macos-arm64-preview.dmg
+73b91d408ae32bea974e4a768f1231cbe18ba0b5afa3ea8a93ff868f34daf27d  Pebrel-v2.5.4-macos-x64-preview.dmg
+c0657bdf231774732e523fd63c28beb87e35afc0beb0763cb4efa578e73fb07c  Pebrel-v2.5.4-relay-manual.tar.gz
+98330460a78ff3366bdc279dbde280c409e6c5b5d40157513c519bc764f920b1  Pebrel-v2.5.4-windows-arm64-setup.exe
+9ad323aafedf387c9c397ec5a8cb916ce90573b4833783151651f47e565905ae  Pebrel-v2.5.4-windows-arm64.zip
+b1e33bf7d2a51d4d471eab25725574345d30cca0ba7a685b72a7900f324a5297  Pebrel-v2.5.4-windows-x64-setup.exe
+39153a6b8587ae8bed34455cc146317df9b58e4e1d868fb230177ce4cd7ce39a  Pebrel-v2.5.4-windows-x64.zip
+```
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Added
+
+- Added expandable settings subgroups for Appearance, Terminal, and Interaction.
+- Added a sidebar tab menu for grouping by project or shell, choosing an order, and adding dividers. Click a group heading to collapse or expand it.
+- Added indentation guides and Git status badges to the file tree.
+- Added automatic SSH host icons. The tab updates when the system is identified, and the last recognized icon is reused on reconnect.
+
+#### Fixed
+
+- Fixed the terminal title in sidebar mode to center between the sidebar and the right toolbar.
+- Fixed SFTP folder icons that were hard to see in some themes.
+- Fixed the SFTP drop preview disappearing while files are dragged over a destination folder.
+- Fixed the font picker so the list leaves its search field visible.
+- Fixed sidebar tab spacing, with readable titles, larger close buttons, and shell or SSH labels aligned at the right edge.
+- Fixed split indicators to highlight the focused pane and keep the thumbnail near the title.
+- Fixed split dividers to follow the pointer while resizing. Panes move with the pointer and slide into place when dragged by their header grips.
+- Fixed community theme switching so a color-only theme clears the old wallpaper and a theme with a wallpaper applies its own.
+- Fixed the first desktop session staying unavailable to the phone until a manual snapshot request. Addresses [#960](https://github.com/Kuddev/nebula/issues/960).
+- Fixed the sidebar getting stuck partway through collapse when reduced motion is enabled.
+- Fixed Option+Left/Right word movement in zsh's Emacs keymap on macOS while preserving custom bindings. Addresses [#963](https://github.com/Kuddev/nebula/issues/963).
+
+#### Improved
+
+- Improved settings navigation in short windows by scrolling the category list between the fixed search and restore controls.
+- Improved tab menus with consistent spacing and clear keyboard selection, and removed the move entries while keeping their shortcuts.
+- Improved community theme previews so an installed theme can be previewed by clicking its card.
+- Improved the fit of settings options with more compact segmented controls and drop-downs.
+- Improved tab text contrast so titles and shell labels are easier to distinguish.
+- Improved saved command actions by using the terminal icon for both run and insert.
+- Improved both sidebar toggles with matching filled and outline icons for open and closed states.
+- Improved icon clarity with vector shell and broadcast artwork and aligned SSH host icons.
+- Improved the confirmation for closing a window with a running process by highlighting the process and showing the keyboard shortcuts.
+- Improved the Plugins empty state with a folder install button and a separate refresh action.
+- Improved Backup and restore with compact storage and encryption cards and direct access to local archives.
+- Improved Windows 10 22H2 compatibility by using the system console host when opening Windows PowerShell 5.1 directly in automatic mode. Addresses [#958](https://github.com/Kuddev/nebula/issues/958).
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 新增
+
+- 新增外观、终端和交互设置的可展开子分组。
+- 新增侧栏标签分组菜单，可按项目或 Shell 分组、调整顺序和插入分隔线。点击分组标题即可折叠或展开。
+- 新增文件树缩进引导线和 Git 状态标记。
+- 新增 SSH 主机自动图标。识别成功后刷新当前标签，下次连接先用上次识别到的图标。
+
+#### 修复
+
+- 修复侧栏模式下终端标题的位置，使其在侧栏和右侧工具栏之间居中。
+- 修复部分主题下 SFTP 文件夹图标难以看清的问题。
+- 修复将文件拖到 SFTP 目标文件夹上时，拖放预览消失的问题。
+- 修复字体选择器打开后列表遮挡搜索框的问题。
+- 修复侧栏标签的排布：标题更易读、关闭按钮更大，Shell 和 SSH 短标靠右对齐。
+- 修复分屏缩略图的位置，使它靠近标题并突出当前分屏。
+- 修复分屏分隔线拖动时不跟手的问题。拖动分屏手柄时，分屏跟随指针移动并滑入目标位置。
+- 修复切换社区主题时的壁纸处理：纯配色主题清除旧壁纸，自带壁纸的主题应用自己的壁纸。
+- 修复手机连接后要等桌面手动请求快照才能看到首个会话的问题。对应 [#960](https://github.com/Kuddev/nebula/issues/960)。
+- 修复开启减少动态效果时，侧栏收起到一半卡住的问题。
+- 修复 macOS 上 zsh 的 Emacs 键位，使 Option+左右方向键按词移动，保留自定义绑定。对应 [#963](https://github.com/Kuddev/nebula/issues/963)。
+
+#### 改进
+
+- 改进矮窗口的设置导航，分类列表可滚动，搜索和恢复默认控件保持可用。
+- 改进标签菜单的间距和键盘选择提示，移除右键菜单里的移动项，保留移动快捷键。
+- 改进社区主题预览，点击已安装主题的卡片即可预览。
+- 改进设置选项，降低分段控件和下拉框的高度。
+- 改进标签文字对比度，使标题和 Shell 短标更易区分。
+- 改进保存命令的图标，运行与插入都使用方框终端图标。
+- 改进两侧栏的折叠按钮：展开实心，收起空心。
+- 改进图标清晰度，使用矢量 Shell 和广播图标，并对齐 SSH 主机图标。
+- 改进关闭窗口确认，突出正在运行的进程，并显示取消和强制关闭的快捷键。
+- 改进插件空状态，提供居中的安装入口和单独的刷新按钮。
+- 改进备份与恢复页面，使用紧凑的存储和加密卡片，支持直接访问本地备份。
+- 改进 Windows 10 22H2 的兼容性：自动模式下直接打开 Windows PowerShell 5.1 时使用系统控制台宿主。对应 [#958](https://github.com/Kuddev/nebula/issues/958)。
 
 ## 2.5.3 - 2026-11-12
 
-### English
-
-This fork release aligns its package version with upstream Pebrel 2.5.3 while keeping the fork's own features and the integration fixes from the upstream main branch. AI command completion remains off by default, and explicit AI commands keep priority over background predictions.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
-
-#### Added
-
-- Synced the upstream main branch and adopted the 2.5.3 release metadata, including the Windows option to keep existing PowerShell `ls`, `ll` and `dir` aliases with `builtin_ls=0`.
-
-#### Fixed
-
-- Restored the settings-row modified indicator and the Luau runtime refusal handling left incomplete by the upstream merge, so all three desktop platforms build again.
-
-#### Improved
-
-- Explicit AI command requests can use the full inference budget while background suggestions stay limited, so an open SSH session no longer prevents a later explicit request in another tab.
-
-### 中文
-
-本定制分支把包版本对齐到上游 Pebrel 2.5.3，同时保留 fork 自有功能与上游 main 分支的整合修复。AI 命令补全仍默认关闭，显式 AI 命令优先于后台预测。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
-
-#### 新增
-
-- 同步上游 main 分支并采用 2.5.3 发布元数据，包括 Windows 上通过 `builtin_ls=0` 保留 PowerShell 原有 `ls`、`ll`、`dir` 别名的选项。
-
-#### 修复
-
-- 修复上游合并后设置行「已修改」标记与 Luau 运行时拒绝处理的残留，三个桌面平台恢复构建。
-
-#### 改进
-
-- 显式 AI 命令可使用完整推理预算，后台建议仍受限；开启 SSH 会话后切到其他标签也能正常发起显式请求。
-
-### Contributors
-
-Release preparation by [Attiv](https://github.com/Attiv).
-
-发布准备：[Attiv](https://github.com/Attiv)。
-
-### SHA256
-
-- `Pebrel-v2.5.3-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.3-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.3-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.3-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.3-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-
-## 2.5.1 - 2026-11-08
+```text
+b14c7ffc852a656862ab54a80b315ccc6a4d7baf71327e7863062d056671351e  Pebrel-v2.5.3-android-universal-preview.apk
+e1fb700aa7e151d32f3b00006a611e811b324b38ee4bf6f74e26398746d8dde3  Pebrel-v2.5.3-linux-x64-preview.AppImage
+5866f2ff9226bdc9b41d2a7f7325933a95fc04797697c5c5dfd33f46656e0e49  Pebrel-v2.5.3-linux-x64-preview.deb
+7971ee243fae32116e55bc271b8983ff00d1e2dfb37e9f363a589b513a0fdac7  Pebrel-v2.5.3-linux-x64-preview.tar.gz
+17945e8a8e89e05a772bb3a3ee24b4517fcd1c98fbd0a9178140d6f29ffdaa94  Pebrel-v2.5.3-macos-arm64-preview.dmg
+f229fed4b858016281f8afa430bbe229586f07449d6d945767949238554d3e8e  Pebrel-v2.5.3-macos-x64-preview.dmg
+8fb996c6f94b8a76ac2ddcc5b47099895859a6d945cdce210cb9066298adb77e  Pebrel-v2.5.3-relay-manual.tar.gz
+3f137b66f9a8c293ac0a352a6bf094571d525bb069b64ab813fe82d267efe0b5  Pebrel-v2.5.3-windows-arm64-setup.exe
+a0eebce5bfd82b4e6832c5e6b235c1f6e3aa568143587718dbc9b4a7c0d9d91e  Pebrel-v2.5.3-windows-arm64.zip
+33d89e8ca4952caacee33962e85f042a48f634dab99024d9872fb58471c86321  Pebrel-v2.5.3-windows-x64-setup.exe
+c6d7faf53defa32fc43e596d5b8a34963ef6241e95d858762bea450d5f127141  Pebrel-v2.5.3-windows-x64.zip
+```
 
 ### English
 
-This release lets native zsh history suggestions and opt-in AI command completion coexist, with separate acceptance-source settings for Tab and Right Arrow. AI command completion remains off by default.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus a macOS Apple Silicon DMG. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. macOS Intel, Linux, Android and relay packages are outside this release's scope.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Added
 
-- In supported integrated local zsh sessions with zsh-autosuggestions, keep the native history hint and show history and AI candidates together in a source-labelled panel. Choose a candidate explicitly without running it.
-- Configure Tab and Right Arrow independently to accept history or AI suggestions. The defaults are Tab for AI and Right Arrow for history; a manually selected candidate takes priority over either default. Accepting a suggestion still requires a separate Enter to execute the command.
-
-#### Fixed
-
-- Keep AI suggestions out of the Shell-owned history hint area instead of drawing competing suffixes over the same input line, including when an asynchronous native suggestion arrives.
-
-#### Improved
-
-- Recheck the native draft and suggestion before adoption; stale candidates are not inserted, and an AI result arriving later does not replace a manual choice. If the addressed source is unavailable, keep the original Shell key behavior. Existing completion modes remain unchanged outside the supported coexistence path.
-- Native history suggestion text stays local and temporary. Model requests still contain only the current input, OS and Shell type; WSL and SSH remain unsupported by command AI.
+- Added an option to keep existing PowerShell commands and aliases for `ls`, `ll`, and `dir` on Windows. Set `builtin_ls=0` in `pebrel_settings.txt` and open a new PowerShell tab. Addresses [#549](https://github.com/Kuddev/nebula/issues/549).
 
 ### 中文
 
-本版允许 zsh 原生历史提示与需单独开启的 AI 命令补全并存，并可分别设置 Tab 和右方向键采用的来源。AI 命令补全仍默认关闭。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 macOS Intel、Linux、Android 或 relay 包。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 新增
 
-- 在使用 zsh-autosuggestions 的受支持本地 zsh 集成会话中，保留原生历史灰字，并在带来源标识的候选区同时显示历史与 AI 建议。可手动选择候选，不会直接执行。
-- 分别设置 Tab 和右方向键采用历史或 AI 建议。默认 Tab 采用 AI、右方向键采用历史；手动选中的候选优先于两个按键的默认来源。采用后仍须另外按 Enter 才会执行命令。
-
-#### 修复
-
-- AI 建议不再画到 Shell 拥有的历史灰字区域，避免两套后缀在同一输入行重叠，包括异步原生提示稍后出现的情况。
-
-#### 改进
-
-- 采用前重新验证原生草稿与提示，不写入过期候选；迟到的 AI 结果不会抢走手动选择。对应来源不可用时保留 Shell 原本的按键行为；受支持共存路径以外的已有补齐模式不变。
-- 原生历史提示仅作本地临时数据。模型请求仍只包含当前输入、操作系统和 Shell 类型；命令 AI 仍不支持 WSL 和 SSH。
+- 新增选项，在 Windows 上保留 PowerShell 中已有的 `ls`、`ll` 和 `dir` 命令及别名。在 `pebrel_settings.txt` 中设置 `builtin_ls=0`，再打开新的 PowerShell 标签页。对应 [#549](https://github.com/Kuddev/nebula/issues/549)。
 
 ### Contributors
 
-Release preparation by [Attiv](https://github.com/Attiv).
+<p>
+  <a href="https://github.com/WilliamWang1721"><img src="https://avatars.githubusercontent.com/u/140129782?v=4&amp;s=96" width="48" height="48" alt="WilliamWang1721" title="WilliamWang1721" /></a>
+</p>
 
-发布准备：[Attiv](https://github.com/Attiv)。
+Thanks to [WilliamWang1721](https://github.com/WilliamWang1721).
 
-### SHA256
+感谢 [WilliamWang1721](https://github.com/WilliamWang1721)。
 
-- `Pebrel-v2.5.1-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.1-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.1-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.1-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.1-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+## 2.5.2 - 2026-11-12
 
-## 2.5.0 - 2026-11-07
+```text
+808228d261b4bcf5026a207a177abe3e0cf72de145b4dc1c5b07d391749869d8  Pebrel-v2.5.2-android-universal-preview.apk
+b692309420b5d568aecad81ed466d6b5005143d0ac9c89544c9f6d93d3da58ed  Pebrel-v2.5.2-linux-x64-preview.AppImage
+be1a5143eaf2e600a6f12fa722d09ce82370ad88aa2a315aaac0195eaf705655  Pebrel-v2.5.2-linux-x64-preview.deb
+3fa0a5d82f00c5383d780398837e72d8f763589df220ec5f603e85ecf4a6ab3c  Pebrel-v2.5.2-linux-x64-preview.tar.gz
+f38b96fa53f9ef2fb412114d43d8f23d5328dc0f2b8f67a9c8964b8d3f04f938  Pebrel-v2.5.2-macos-arm64-preview.dmg
+2dd280700fce518609e21844478ea5525437e9194ce46394998afc8748307f2e  Pebrel-v2.5.2-macos-x64-preview.dmg
+6e17d68151b2a42bf03a6ae3bcaed892f07fa04af68d85dc6ea65747917a4dd1  Pebrel-v2.5.2-relay-manual.tar.gz
+5dd5d1318cb0d4b1e2aaf3f434d27ed1e25b801232c2b3d3c56c75437a5a50f6  Pebrel-v2.5.2-windows-arm64-setup.exe
+2b1e862006fa1585c4becd17c8de121bd08c89db4419adb075ae5abc99f4abec  Pebrel-v2.5.2-windows-arm64.zip
+d9d4f3116d2d006709f442d9d85eea018dcfcb5b093edf887184b8002dc36baf  Pebrel-v2.5.2-windows-x64-setup.exe
+db1f3091bd9d21d717251999bd0992575966bbdd5901a79b191788527d60dc12  Pebrel-v2.5.2-windows-x64.zip
+```
 
 ### English
 
-This release adds natural-language command search and separately opt-in AI command completion for integrated local shells.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus macOS Apple Silicon/Intel DMGs. macOS retains its Preview label and ad-hoc signing; these packages are not notarized. Linux, Android and relay packages are outside this release's scope.
-
-#### Added
-
-- After selecting a command AI provider and model in Settings, press Cmd+Shift+A on macOS or Ctrl+Shift+A on Windows at an integrated local zsh, Bash 4+ or PowerShell prompt to search for a command in natural language. The current draft becomes the query; Enter generates, Tab adopts without running, and Esc restores the original draft.
-- Enable AI command suffix completion separately; it is off by default. With local completion enabled, a verified local prompt can suggest the rest of a nonempty command after 500 ms idle when local sources have no useful candidate. Suggestions carry an AI marker, Tab/Right Arrow follow the selected completion mode, and Enter is still required to execute.
-
-#### Fixed
-
-- Keep command search's adopt and copy controls reachable in narrow terminal panes, including the longer English labels. The controls wrap instead of extending beyond the pane.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Improved
 
-- Command AI uses its own provider/model selection without changing the Agent model or next-prompt prediction settings. Only the current input, OS and shell type are sent to the selected provider. WSL and SSH are not supported by command search or AI suffix completion in this release.
+- Improved file and folder completion in large directories so suggestions appear sooner. ([#914](https://github.com/Kuddev/pebrel/pull/914))
 
 ### 中文
 
-本版为已集成的本地 Shell 新增自然语言命令搜索，以及需单独开启的 AI 命令后缀补全。
-
-本定制分支提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon/Intel DMG。macOS 保留 Preview 标识和 ad-hoc 签名，未进行公证。本次不发布 Linux、Android 或 relay 包。
-
-#### 新增
-
-- 在设置中选择命令 AI 服务商和模型后，可在已集成的本地 zsh、Bash 4+ 或 PowerShell 提示符处按 Cmd+Shift+A（macOS）或 Ctrl+Shift+A（Windows），用自然语言搜索命令。当前草稿会带入为搜索词；Enter 生成、Tab 采用但不执行、Esc 恢复原草稿。
-- AI 命令后缀补全需单独开启，默认关闭。启用本地补齐后，在已验证的本地提示符中，非空命令空闲 500 毫秒且本地来源没有合适候选时，可显示带 AI 标识的后缀。Tab/右方向键沿用当前补齐模式，仍需按 Enter 执行。
-
-#### 修复
-
-- 修复窄终端窗格内命令搜索的采用、复制按钮超出边界的问题，包括较长的英文文案；空间不足时按钮自动换行。
+macOS、Linux 和 Android 下载为预览版。
 
 #### 改进
 
-- 命令 AI 使用独立的服务商和模型选择，不改变 Agent 主模型或下一条消息预测设置。仅当前输入、操作系统和 Shell 类型会发送给所选服务商。本版命令搜索及 AI 后缀补全暂不支持 WSL 和 SSH。
+- 改进大目录中的文件和文件夹补全，减少等待建议的时间。 ([#914](https://github.com/Kuddev/pebrel/pull/914))
 
 ### Contributors
 
-Thanks to [wlkhn123](https://github.com/wlkhn123) for the command AI feature and fork release integration, and to the [Pebrel project contributors](https://github.com/Kuddev/pebrel/graphs/contributors) for the existing application.
+<p>
+  <a href="https://github.com/not-exist"><img src="https://avatars.githubusercontent.com/u/121529946?v=4&amp;s=96" width="48" height="48" alt="not-exist" title="not-exist" /></a>
+</p>
 
-感谢 [wlkhn123](https://github.com/wlkhn123) 开发命令 AI 功能并整合本分支发布，以及 [Pebrel 项目贡献者](https://github.com/Kuddev/pebrel/graphs/contributors) 提供现有应用。
+Thanks to [not-exist](https://github.com/not-exist).
 
-### SHA256
+感谢 [not-exist](https://github.com/not-exist)。
 
-- `Pebrel-v2.5.0-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.0-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.0-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.0-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.0-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.5.0-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+## 2.5.1 - 2026-11-12
+
+```text
+f2408729588ff766c2f3fd18775a46754b63ae93cc07ce1ec999a442f1d1226a  Pebrel-v2.5.1-android-universal-preview.apk
+bb7e2437d209f0b7fe0e1a44ec7ade4f358e59760511c1f99501ce832d807c0d  Pebrel-v2.5.1-linux-x64-preview.AppImage
+32f5af60360b247103bf7b28aaabcdfec27e244023d22066cb3a4c28ff960252  Pebrel-v2.5.1-linux-x64-preview.deb
+0582bfe7d1ccda7d8adf49f87285e9a1094804bbc19a88e9010bf6339c214891  Pebrel-v2.5.1-linux-x64-preview.tar.gz
+250d4ce30842696d88bb06bd2ebad8ec227245f1cc7b04698133f7de12c0f4c2  Pebrel-v2.5.1-macos-arm64-preview.dmg
+0b2b50cd7a4eac12653e062ccc23bc0d494734302d7d9efa8e852113a20afb8f  Pebrel-v2.5.1-macos-x64-preview.dmg
+6ce94a3eba4fa3b92cf5d587fc6ba07d12dc1ee9279b3882c512657dc0a72ee6  Pebrel-v2.5.1-relay-manual.tar.gz
+446af533d29e4fcdf7111b73ac9265cc4c20f5abab6a252f62d9da6183d3657b  Pebrel-v2.5.1-windows-arm64-setup.exe
+7311ed7c46bf0d160d11794a7f71927515c33680a80464256ef45f7bc04e577b  Pebrel-v2.5.1-windows-arm64.zip
+2a0b209e3f63942fe1f60ebf9b2e5d7be7ec87b63b2fc147b370b650d207a51f  Pebrel-v2.5.1-windows-x64-setup.exe
+aeabe89f422c6b23ce10b79d873dc42386699fb921cba7f653f00094b1ce85cd  Pebrel-v2.5.1-windows-x64.zip
+```
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Fixed
+
+- Fixed keymap errors when clicking the prompt in remote Bash 5.0 and 5.1 sessions by disabling click-to-position on those versions. Native completion remains available. Addresses [#897](https://github.com/Kuddev/nebula/issues/897).
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 修复
+
+- 修复在远端 Bash 5.0 和 5.1 的提示符中点击时报按键映射错误的问题：这些版本停用点击定位，原生补全仍可用。对应 [#897](https://github.com/Kuddev/nebula/issues/897)。
+
+### Contributors
+
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+</p>
+
+Thanks to [Kuddev](https://github.com/Kuddev).
+
+感谢 [Kuddev](https://github.com/Kuddev)。
+
+## 2.5.0 - 2026-11-12
+
+```text
+647a8b7ae2756522102fa61b3b96b5f0de1bfb13980b79df7c593db947731abd  Pebrel-v2.5.0-android-universal-preview.apk
+5556a585679e1c5a3704b032b48ffea3492cdafbbbd98201962b61b21c386846  Pebrel-v2.5.0-linux-x64-preview.AppImage
+0471c7e7e7590b4b65ddd448811084c9cf5d6ee8b99fc1fa03dff4efe5eea48e  Pebrel-v2.5.0-linux-x64-preview.deb
+8011c4fd175588aea5c3ee5562c37ef0defe870ea5f062a7108671033e74a523  Pebrel-v2.5.0-linux-x64-preview.tar.gz
+0e2a952d494967ba1f29db0f99065c5e0d2e864a21ab9001a73b34f6163e869f  Pebrel-v2.5.0-macos-arm64-preview.dmg
+bf26dfe5d2dd27b6244e88a728e528a2cd7387d7e2d0c705a954e020d3f042bd  Pebrel-v2.5.0-macos-x64-preview.dmg
+7f5aff8b0daa8bb85473caa09d5a44e1027f93f399e46aad40e8ea8d1301f978  Pebrel-v2.5.0-relay-manual.tar.gz
+449354b0c70a6710220b534f6722b02e5eb5f933a0e47372186ae0ff4c257b9a  Pebrel-v2.5.0-windows-arm64-setup.exe
+42d87a8de467adc86a5ee8a6a96e098971b05936f162bf0e7810c65dba98bbca  Pebrel-v2.5.0-windows-arm64.zip
+afc16099d82cc3e5cdc76dc7d98d0c65e26b6a06daa44cdeefed7bec9da25a5c  Pebrel-v2.5.0-windows-x64-setup.exe
+8c7c87d245a60efa9ebd71e26ae3f40a06c3f4ee8c4c69b665f9b2e50e6a1431  Pebrel-v2.5.0-windows-x64.zip
+```
+
+### English
+
+macOS, Linux, and Android downloads are Preview builds.
+
+#### Added
+
+- Added a Community page to the theme picker for browsing, previewing, and installing community themes.
+- Added `pebrel theme catalog` and `pebrel theme install` for community themes.
+- Added a Plugins page in Settings to install plugins from a folder, enable, disable, and uninstall them.
+- Added `pebrel plugin install`, `list`, `enable`, `disable`, and `uninstall`.
+- Added plugins that bundle or generate themes, with theme library access granted at install and nothing applied automatically.
+- Added Shift+Insert paste on Windows and Linux. ([#814](https://github.com/Kuddev/pebrel/pull/814))
+- Added a Japanese README. ([#872](https://github.com/Kuddev/pebrel/pull/872))
+
+#### Fixed
+
+- Fixed saved AI sessions failing to resume when no session ID was captured. Addresses [#651](https://github.com/Kuddev/nebula/issues/651).
+- Fixed resuming saved AI conversations from their stored launch information. ([#852](https://github.com/Kuddev/pebrel/pull/852))
+- Fixed duplicate AI completion notices and false progress from unreported permission replies.
+- Fixed Agent recognition inside multiplexers whose panes cannot be observed.
+- Fixed tabs spinning while an interactive SSH login waits for input.
+- Fixed idle built-in SSH sessions ending after about a minute of silence. Addresses [#816](https://github.com/Kuddev/nebula/issues/816).
+- Fixed direct SSH gateway logins printing internal `PEBREL_PTY` output. Addresses [#856](https://github.com/Kuddev/nebula/issues/856).
+- Fixed panes hanging on remote `rz` and `sz` by cancelling the unsupported ZMODEM session and suggesting scp or SFTP. Addresses [#806](https://github.com/Kuddev/nebula/issues/806).
+- Fixed the mouse pointer flickering on every keystroke on Windows. Addresses [#868](https://github.com/Kuddev/nebula/issues/868).
+- Fixed wrong CJK glyphs in bold and italic text on Windows. Addresses [#744](https://github.com/Kuddev/nebula/issues/744).
+- Fixed file-tree icons showing as missing glyph boxes on macOS. Addresses [#870](https://github.com/Kuddev/nebula/issues/870).
+- Fixed Cmd+M not minimizing the window on macOS. ([#814](https://github.com/Kuddev/pebrel/pull/814))
+- Fixed application mouse drags being lost when the pointer crosses a pane boundary or leaves the reportable area.
+- Fixed mouse-wheel paging in full-screen AI sessions that handle their own scrolling. ([#854](https://github.com/Kuddev/pebrel/pull/854))
+- Fixed editor commands suggesting stale command history instead of files in the current directory. ([#847](https://github.com/Kuddev/pebrel/pull/847))
+- Fixed undeclared plugin Runtime calls reporting success when wrapped in `pcall`.
+- Fixed paired LAN and relay connections not being retained on Android. ([#855](https://github.com/Kuddev/pebrel/pull/855))
+- Fixed Android terminal input stopping when IME composition starts while viewing tmux history.
+- Fixed Android conversation refreshes resetting the reader.
+- Fixed closing a detached AI session leaving its terminal status running.
+- Fixed Windows launches from a directory ignoring the saved window size.
+- Fixed Windows PowerShell reporting the old working directory until the next command.
+- Fixed the Windows file tree becoming unresponsive while moving items to the Recycle Bin.
+- Fixed stale highlights after reloading a Markdown document.
+- Fixed top tabs sitting out of line with the native macOS window controls.
+- Fixed accent placement, uppercase subscripts, and matrix rows in rendered formulas.
+
+#### Improved
+
+- Improved sidebar mode with a centered hover grip for moving panes and the active pane name centered in the title area.
+- Improved fresh Android installs by defaulting to MintLight while keeping saved themes.
+- Improved the Android SSH overflow menu icon with solid dots.
+- Improved Settings with grouped cards, visible reset actions, and controls that wrap in narrow windows.
+- Improved Git history by showing full branch names on hover.
+
+### 中文
+
+macOS、Linux 和 Android 下载为预览版。
+
+#### 新增
+
+- 主题选择器新增「社区」页，可浏览、预览并安装社区主题。
+- 新增 `pebrel theme catalog` 和 `pebrel theme install`，用于社区主题。
+- 设置新增「插件」页，可从文件夹安装插件，并启用、停用和卸载。
+- 新增 `pebrel plugin install`、`list`、`enable`、`disable` 和 `uninstall`。
+- 插件可自带或生成主题；写入主题库需在安装时授权，且不会自动应用。
+- Windows 和 Linux 新增 Shift+Insert 粘贴。 ([#814](https://github.com/Kuddev/pebrel/pull/814))
+- 新增日文 README。 ([#872](https://github.com/Kuddev/pebrel/pull/872))
+
+#### 修复
+
+- 修复未捕获会话 ID 时无法恢复已保存 AI 会话的问题。 对应 [#651](https://github.com/Kuddev/nebula/issues/651)。
+- 修复使用保存的启动信息恢复 AI 对话失败的问题。 ([#852](https://github.com/Kuddev/pebrel/pull/852))
+- 修复 AI 重复报告完成，以及未上报的权限回复造成虚假进度的问题。
+- 修复无法观察窗格的终端复用器内 Agent 识别失败的问题。
+- 修复交互式 SSH 登录等待输入时标签一直转圈的问题。
+- 修复内置 SSH 会话空闲约一分钟无响应后被断开的问题。 对应 [#816](https://github.com/Kuddev/nebula/issues/816)。
+- 修复直连 SSH 网关登录时显示内部 `PEBREL_PTY` 输出的问题。 对应 [#856](https://github.com/Kuddev/nebula/issues/856)。
+- 修复远程 `rz`、`sz` 导致窗格卡死的问题：现在会取消不支持的 ZMODEM 会话，并提示改用 scp 或 SFTP。 对应 [#806](https://github.com/Kuddev/nebula/issues/806)。
+- 修复 Windows 上每次按键鼠标指针都闪烁的问题。 对应 [#868](https://github.com/Kuddev/nebula/issues/868)。
+- 修复 Windows 上中日韩粗体和斜体文字显示成错误字形的问题。 对应 [#744](https://github.com/Kuddev/nebula/issues/744)。
+- 修复 macOS 上文件树图标显示为缺字方框的问题。 对应 [#870](https://github.com/Kuddev/nebula/issues/870)。
+- 修复 macOS 上 Cmd+M 无法最小化窗口的问题。 ([#814](https://github.com/Kuddev/pebrel/pull/814))
+- 修复指针越过窗格边界或离开可上报区域时，应用内鼠标拖动丢失的问题。
+- 修复自行处理滚动的全屏 AI 会话无法用鼠标滚轮翻页的问题。 ([#854](https://github.com/Kuddev/pebrel/pull/854))
+- 修复编辑器命令补全显示过期历史而非当前目录文件的问题。 ([#847](https://github.com/Kuddev/pebrel/pull/847))
+- 修复插件用 `pcall` 包裹未声明的 Runtime 调用时仍报告成功的问题。
+- 修复 Android 未保留已配对的局域网和中转连接的问题。 ([#855](https://github.com/Kuddev/pebrel/pull/855))
+- 修复 Android 在查看 tmux 历史时开始输入法组字后终端输入中断的问题。
+- 修复 Android 刷新对话时阅读状态被重置的问题。
+- 修复关闭已分离的 AI 会话后，终端仍显示运行中的问题。
+- 修复在 Windows 上从目录启动时未使用已保存窗口尺寸的问题。
+- 修复 Windows PowerShell 切换目录后，直到下一条命令才上报新目录的问题。
+- 修复 Windows 文件树将项目移到回收站时界面无响应的问题。
+- 修复重新加载 Markdown 文档后仍显示旧高亮的问题。
+- 修复顶部标签与 macOS 原生窗口按钮对不齐的问题。
+- 修复公式渲染中的重音位置、大写变量下标和矩阵行。
+
+#### 改进
+
+- 改进侧栏模式：用居中的悬停手柄拖动窗格，活动窗格名称居中显示在标题区。
+- 改进 Android 全新安装：默认使用 MintLight，已保存的主题保持不变。
+- 改进 Android SSH 溢出菜单图标，改用实心圆点。
+- 改进设置页的分组卡片，直接显示恢复按钮，并让控件在窄窗口中自动换行。
+- 改进 Git 历史分支标签，悬停时显示完整分支名。
+
+### Contributors
+
+<p>
+  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
+  <a href="https://github.com/Aschenbath"><img src="https://avatars.githubusercontent.com/u/184111764?v=4&amp;s=96" width="48" height="48" alt="Aschenbath" title="Aschenbath" /></a>
+  <a href="https://github.com/YinBuLiao"><img src="https://avatars.githubusercontent.com/u/35324248?v=4&amp;s=96" width="48" height="48" alt="YinBuLiao" title="YinBuLiao" /></a>
+  <a href="https://github.com/onlynet"><img src="https://avatars.githubusercontent.com/u/21923781?v=4&amp;s=96" width="48" height="48" alt="onlynet" title="onlynet" /></a>
+  <a href="https://github.com/eltociear"><img src="https://avatars.githubusercontent.com/u/22633385?v=4&amp;s=96" width="48" height="48" alt="eltociear" title="eltociear" /></a>
+  <a href="https://github.com/qingtianjun"><img src="https://avatars.githubusercontent.com/u/56997414?v=4&amp;s=96" width="48" height="48" alt="qingtianjun" title="qingtianjun" /></a>
+</p>
+
+Thanks to [Kuddev](https://github.com/Kuddev), [Aschenbath](https://github.com/Aschenbath), [YinBuLiao](https://github.com/YinBuLiao), [onlynet](https://github.com/onlynet), [eltociear](https://github.com/eltociear), and [qingtianjun](https://github.com/qingtianjun).
+
+感谢 [Kuddev](https://github.com/Kuddev)、[Aschenbath](https://github.com/Aschenbath)、[YinBuLiao](https://github.com/YinBuLiao)、[onlynet](https://github.com/onlynet)、[eltociear](https://github.com/eltociear)、[qingtianjun](https://github.com/qingtianjun)。
 
 ## 2.4.0 - 2026-11-03
 
 ### English
 
-This release brings remote file previews and editing to SFTP, moves programmable configuration and plugins to Luau, and adds GLSL effects. It also improves native shell editing, next-prompt prediction, SSH task recognition and activity indicators.
-
-This customized fork release provides Windows x64/ARM64 installers and portable ZIPs plus macOS Apple Silicon/Intel DMGs. macOS retains its Preview label and ad-hoc signing; Linux, Android and relay packages are not published in this release.
+macOS, Linux, and Android downloads are Preview builds.
 
 #### Added
 
-- Read remote UTF-8 documents in chunks, with a read-only preview while loading. After the complete file is verified, edit and save files up to 8 MiB back to the same remote location, preserving BOM and line endings. Oversized or invalid text remains read-only; changes on the server block a conflicting save.
-- Configure native UI defaults in `pebrel.luau`, including fonts, tab/sidebar layout, opacity and pane geometry. Saved Settings values take priority; restart after editing the script.
-- Use GLSL (`.glsl`/`.frag`) for background and terminal effects alongside existing WGSL sources. Configure source files, animation speed, frame rate and scalar parameters under `config.shaders`; terminal files run in their listed order. A path alone does not enable an effect.
-- Predict the next message when the native input is empty in supported local Claude Code, Pi and OpenCode sessions launched or resumed through Pebrel. Choose a separate provider and model without changing the agent's main model. Bundled adapters handle installation. Prediction is off by default and uses recent conversation context and the application's language.
-- Click to position the cursor and drag to select a range for deletion in supported Bash/Readline, Zsh/ZLE and PowerShell/PSReadLine input. Edits stay in the shell's native buffer and undo history; unsupported keymaps and ambiguous layouts retain ordinary terminal selection.
-- Display directly transmitted, uncompressed RGB/RGBA images using the Kitty graphics protocol with bounded storage, chunked transfers, cropping and independent placements. This supported profile does not include file/shared-memory transport, PNG payloads, Unicode placeholders or animation. Existing OSC 1337 image support remains available. ([#767](https://github.com/Kuddev/pebrel/pull/767))
+- Add streaming SFTP previews for remote UTF-8 files.
+- Add SFTP editing and conflict checks for UTF-8 files up to 8 MiB.
+- Add progressive image previews with progress, cancel, and retry.
+- Add Luau configuration and plugin commands, with legacy filenames still recognized.
+- Add font, opacity, tab, and pane defaults in `pebrel.luau`.
+- Add GLSL background and terminal effects alongside WGSL.
+- Add shader controls for animation speed, frame rate, and parameters.
+- Add opt-in next-message suggestions for supported local Claude Code, Pi, and OpenCode sessions.
+- Add a separate provider and model for next-message suggestions.
+- Add native click-to-place and drag selection in supported Bash, Zsh, and PowerShell input.
+- Add directly transmitted, uncompressed RGB/RGBA images via the Kitty graphics protocol. ([#767](https://github.com/Kuddev/pebrel/pull/767))
+- Add SFTP Name and Size columns, a full-height file list, and a status bar.
+- Add copy and download actions on SFTP file rows.
+- Add file and folder uploads plus remote copy and paste in SFTP.
+- Add Ctrl/Shift selection and batch downloads in SFTP.
+- Add drag-out downloads from the SFTP list.
+- Add Japanese translations for settings help and option labels. ([#793](https://github.com/Kuddev/pebrel/pull/793))
 
 #### Fixed
 
-- Prevent Luau plugins from reporting success after protected calls swallow undeclared or non-string Runtime method errors. Rejected requests never reach host operations, later requests in the same invocation stay blocked, and independent permitted invocations remain usable.
-- Open PNG, JPEG, WebP, BMP and the first GIF frame by double-clicking an SFTP file. Read image bytes in chunks with progress, cancellation and retry; show an image as soon as a received prefix can be decoded. Encoded images are limited to 64 MiB and decoded frames to 128 MiB. Addresses [#861](https://github.com/Kuddev/nebula/issues/861).
-- Map Codex's native “Action Required” title to the hand indicator, including both animation frames, instead of displaying a busy spinner. Keep the task name free of the client's status decoration.
-- Center the spinner, waiting hand and completion mark in the same fixed area in both sidebar and top tabs. The hand keeps its existing shape without font-width or baseline displacement.
-- Route supported SSH persistent-session agent Hooks through the owning connection and follow the active pane's process and native title after reattachment. This requires the installed Python integration and an identifiable POSIX client; nested servers and non-POSIX hosts are outside this path.
-- Show recognized AI task names beside agent icons without duplicating the CLI spinner or progress decoration in the title.
-- Restore native pointer editing in Windows PowerShell and respect replaced PSReadLine chord prefixes when determining available bindings.
-- Prevent dozens of duplicate tabs when a launch request reaches the resident process but its acknowledgement is lost. Addresses [#797](https://github.com/Kuddev/nebula/issues/797).
-- Keep localhost HTTP clients working when terminal proxying is enabled with an empty bypass list, including local OpenCode startup. Addresses [#807](https://github.com/Kuddev/nebula/issues/807).
-- Prevent an out-of-bounds crash when rendering a stale cursor during terminal resize and selection. Addresses [#788](https://github.com/Kuddev/nebula/issues/788).
-- Run the welcome command correctly from fish, both with Fastfetch installed and with the fallback output. Addresses [#803](https://github.com/Kuddev/nebula/issues/803).
-- Restore workspace keyboard shortcuts while an image tab has focus. Addresses [#774](https://github.com/Kuddev/nebula/issues/774).
-- Find settings and shortcut actions using Japanese text and current-language action labels while retaining English/Chinese aliases and prediction search terms. Addresses [#821](https://github.com/Kuddev/nebula/issues/821).
-- Preserve nested file paths after native Tab completion instead of treating a path suffix as a new command. Addresses [#676](https://github.com/Kuddev/nebula/issues/676).
-- Preserve the complete workspace snapshot during Windows shutdown so restored tabs retain their saved agent sessions. Cancelling shutdown resumes normal saving. Addresses [#792](https://github.com/Kuddev/nebula/issues/792).
-- Discover MSYS2 Zsh installations and preserve Zsh identity when importing a terminal executable. Addresses [#812](https://github.com/Kuddev/nebula/issues/812).
-- Stop the misleading busy animation for ordinary full-screen TUI tools while preserving reported progress, agent activity and connection status. This addresses the existing indicator behavior, without adding custom tab titles. Addresses [#805](https://github.com/Kuddev/nebula/issues/805).
-- Open an ordinary SSH shell when the server cannot preserve the quoting required by POSIX startup integration, avoiding the reported immediate disconnect on Windows SSH hosts. Addresses [#810](https://github.com/Kuddev/nebula/issues/810).
-- Make Shift+Enter insert a newline in recognized CodeBuddy sessions using its published terminal binding; preserve native Codex/PowerShell input and negotiated keyboard protocols. Addresses [#839](https://github.com/Kuddev/nebula/issues/839).
-- Correct the shell/profile ID instructions in CLI help, shell completions and configuration documentation. Lua profile names do not register launch aliases; custom WSL arguments can be passed through `-e`. Addresses [#665](https://github.com/Kuddev/nebula/issues/665).
-- Restore missing Hermes artwork and use the intended colors for supported agent icons. ([#832](https://github.com/Kuddev/pebrel/pull/832))
-
-#### Improved
-
-- Give the Project and Support entries more horizontal padding inside their hover background. Addresses [#859](https://github.com/Kuddev/nebula/issues/859).
-- Enlarge the Keymap page’s Clear and Restore buttons and show a pointer cursor when hovering them. ([#644](https://github.com/Kuddev/pebrel/pull/644))
-- Preserve explicit client status: running uses the spinner, permission/input requests use the hand, and confirmed completion uses the completion mark. Complete Hook lifecycles are not overwritten by silence or screen guesses; notifications without an actionable type do not imply a request.
-- Handle OpenCode permission/question replies and busy/retry/idle events. Explicit outcome events preserve success, failure or interruption; an idle event without an outcome does not announce success. Exact coverage depends on the installed CLI and its enabled Hooks; older completion-only integrations retain narrower coverage.
-- Run programmable configuration and scripted plugin commands on Luau. New configurations use `pebrel.luau`; legacy `.lua` filenames remain accepted with Luau syntax and libraries, not full Lua 5.4 compatibility.
-- Give SFTP a dark location field, Name/Size headings, a full-height scrolling file list and a bottom status bar. Double-click folders to enter them.
-- Add SFTP hover copy/download actions, file/folder uploads, Ctrl/Shift selection, batch downloads, remote copy/paste and dragging files out for download. Upload/download shortcuts apply while the remote file list has focus.
-- Localize settings help and option labels in Japanese, with the existing fallback for untranslated languages. ([#793](https://github.com/Kuddev/pebrel/pull/793))
+- Fix SFTP preview opening for PNG, JPEG, WebP, BMP, and GIF first frames. Addresses [#861](https://github.com/Kuddev/nebula/issues/861).
+- Fix Codex permission requests showing a busy spinner.
+- Fix misaligned activity icons in the sidebar and top tabs.
+- Fix explicit agent states being overwritten when full Hooks are available.
+- Fix generic notifications incorrectly showing the input-request indicator.
+- Fix OpenCode permission and question replies, and busy and retry indicators.
+- Fix OpenCode idle events being mistaken for success.
+- Fix agent Hook routing after reattaching supported SSH sessions.
+- Fix SSH task titles falling out of sync with the active pane after reattaching.
+- Fix duplicate CLI spinners and progress symbols in AI task titles.
+- Fix native pointer editing with remapped PSReadLine chords in Windows PowerShell.
+- Fix duplicate tabs when the running process receives a launch but its reply is lost. Addresses [#797](https://github.com/Kuddev/nebula/issues/797).
+- Fix localhost proxying with an empty bypass list, including OpenCode startup. Addresses [#807](https://github.com/Kuddev/nebula/issues/807).
+- Fix a stale cursor crash during terminal resize or selection. Addresses [#788](https://github.com/Kuddev/nebula/issues/788).
+- Fix the welcome command in fish with or without Fastfetch. Addresses [#803](https://github.com/Kuddev/nebula/issues/803).
+- Fix workspace shortcuts while an image tab has focus. Addresses [#774](https://github.com/Kuddev/nebula/issues/774).
+- Fix search for Japanese settings and localized shortcut actions. Addresses [#821](https://github.com/Kuddev/nebula/issues/821).
+- Fix nested paths being cut off after native Tab completion. Addresses [#676](https://github.com/Kuddev/nebula/issues/676).
+- Fix workspace and agent session restoration after Windows shutdown. Addresses [#792](https://github.com/Kuddev/nebula/issues/792).
+- Fix MSYS2 Zsh discovery and shell detection for imported executables. Addresses [#812](https://github.com/Kuddev/nebula/issues/812).
+- Fix false busy indicators for ordinary full-screen terminal tools. Addresses [#805](https://github.com/Kuddev/nebula/issues/805).
+- Fix immediate disconnects on Windows SSH hosts that cannot run POSIX startup integration. Addresses [#810](https://github.com/Kuddev/nebula/issues/810).
+- Fix Shift+Enter so it inserts a newline in recognized CodeBuddy sessions. Addresses [#839](https://github.com/Kuddev/nebula/issues/839).
+- Fix shell and profile ID instructions in CLI help, completions, and docs. Addresses [#665](https://github.com/Kuddev/nebula/issues/665).
+- Fix unbounded X11 input method property names in long Linux sessions. ([#668](https://github.com/Kuddev/pebrel/pull/668))
+- Fix missing Hermes artwork and incorrect agent icon colors. ([#832](https://github.com/Kuddev/pebrel/pull/832))
+- Fix cramped hover spacing on the Project and Support entries. Addresses [#859](https://github.com/Kuddev/nebula/issues/859).
+- Fix small click targets for the Clear and Restore keymap buttons. ([#644](https://github.com/Kuddev/pebrel/pull/644))
 
 ### 中文
 
-本版为 SFTP 加入远端文件预览与编辑，将可编程配置和插件迁移到 Luau，并加入 GLSL 效果。同时改进 Shell 原生编辑、下一句预测、SSH 任务识别与活动状态指示。
-
-本次定制 fork 发布提供 Windows x64/ARM64 安装器与便携 ZIP，以及 macOS Apple Silicon/Intel DMG。macOS 保留 Preview 标记与 ad-hoc 签名；本次不发布 Linux、Android 或中继包。
+macOS、Linux 和 Android 下载包为预览版。
 
 #### 新增
 
-- 分块读取远端 UTF-8 文档，加载期间显示只读预览；完整文件校验后，可编辑不超过 8 MiB 的文本并写回原远端位置，保留 BOM 与换行格式。超限或无效文本保持只读；服务端文件已变化时拒绝冲突保存。
-- 在 `pebrel.luau` 中配置原生界面默认值，包括字体、标签与侧栏布局、透明度和窗格几何参数。设置界面已保存的值优先；修改脚本后重启生效。
-- 为背景与终端效果加入 GLSL（`.glsl`/`.frag`）支持，兼容已有 WGSL 源码。通过 `config.shaders` 配置源文件、动画速度、帧率和数值参数；终端文件按列表顺序运行，仅填写路径不会启用效果。
-- 在通过 Pebrel 本地启动或恢复的受支持 Claude Code、Pi、OpenCode 会话中，输入框为空时预测下一条消息。可单独指定服务商和模型，不改变 Agent 主模型；适配器随应用提供并自动装载。预测默认关闭，依据近期对话上下文与软件语言生成。
-- 在受支持的 Bash/Readline、Zsh/ZLE、PowerShell/PSReadLine 输入中，点击移动光标、拖选区间后删除。编辑保留在 Shell 原生输入缓冲和撤销历史中；不支持的键位模式及无法确认的布局继续使用普通终端选区。
-- 通过 Kitty 图形协议显示直接传输、未压缩的 RGB/RGBA 图像，支持有界存储、分块传输、裁剪与独立放置。本次支持范围不含文件或共享内存传输、PNG 载荷、Unicode 占位符或动画；已有 OSC 1337 图像支持继续可用。 ([#767](https://github.com/Kuddev/pebrel/pull/767))
+- 新增 SFTP 远端 UTF-8 文件的分块预览。
+- 新增 8 MiB 以内 UTF-8 文件的远端编辑和保存冲突检查。
+- 新增 SFTP 图片渐进预览，支持查看进度、取消和重试。
+- 新增 Luau 配置和插件命令，仍识别旧配置文件名。
+- 新增 `pebrel.luau` 字体、透明度、标签和窗格默认设置。
+- 新增 GLSL 背景与终端效果，兼容原有 WGSL。
+- 新增着色器的动画速度、帧率和参数设置。
+- 新增受支持的本地 Claude Code、Pi 和 OpenCode 会话的下一句建议，默认关闭。
+- 新增下一句建议专用的服务商和模型设置。
+- 新增受支持的 Bash、Zsh 和 PowerShell 原生输入点击定位和拖选。
+- 新增 Kitty 图形协议直接传输未压缩 RGB/RGBA 图片的支持。 ([#767](https://github.com/Kuddev/pebrel/pull/767))
+- 新增 SFTP 名称和大小列、全高文件列表及底部状态栏。
+- 新增 SFTP 文件行的复制和下载按钮。
+- 新增 SFTP 文件和文件夹上传，以及远端复制粘贴。
+- 新增 SFTP Ctrl/Shift 多选和批量下载。
+- 新增从 SFTP 列表拖出文件下载。
+- 新增设置帮助和选项标签的日语翻译。 ([#793](https://github.com/Kuddev/pebrel/pull/793))
 
 #### 修复
 
-- 修复 Luau 插件在受保护调用吞掉未声明或非字符串 Runtime 方法错误后仍报告成功的问题。被拒绝的请求不会执行宿主操作，同次调用中的后续请求仍被阻止，独立的正常授权调用不受影响。
-- 双击 SFTP 文件可查看 PNG、JPEG、WebP、BMP 及 GIF 首帧。图片分块读取，提供进度、取消与重试；已收到的数据能解码时即可先显示。图片源文件上限为 64 MiB，解码帧上限为 128 MiB。对应 [#861](https://github.com/Kuddev/nebula/issues/861)。
-- 将 Codex 原生“Action Required”标题的两个动画帧都映射为手掌，修复申请权限时错误转圈的问题；任务名称去除客户端附带的状态装饰。
-- 侧栏与顶部标签的转圈、等待手掌和完成标记在同一个固定区域居中；手掌保留原有形状，消除字体宽度与基线引起的偏移。
-- 为受支持的 SSH 持久会话恢复 Agent Hook 的所属连接路由，重新挂接后跟随活动窗格的进程与原生标题。此路径要求已安装 Python 集成且能确认 POSIX 客户端身份；暂不覆盖嵌套服务实例及非 POSIX 主机。
-- 在 Agent 图标旁显示已识别的任务名称，去掉标题中与现有状态指示重复的 CLI 转圈和进度装饰。
-- 恢复 Windows PowerShell 原生光标与选区编辑，并在判断可用绑定时正确处理被替换的 PSReadLine 组合键前缀。
-- 修复启动请求已到达驻留进程但确认响应丢失时，重复打开几十个标签页的问题。对应 [#797](https://github.com/Kuddev/nebula/issues/797)。
-- 修复启用终端代理且绕过列表为空时，本地 HTTP 客户端被错误送入代理的问题，包括本地 OpenCode 无法启动。对应 [#807](https://github.com/Kuddev/nebula/issues/807)。
-- 修复终端缩放与选区操作期间，绘制过期光标位置引发的越界崩溃。对应 [#788](https://github.com/Kuddev/nebula/issues/788)。
-- 修复 fish 无法执行欢迎命令的问题，兼容已安装 Fastfetch 和使用回退输出两种情况。对应 [#803](https://github.com/Kuddev/nebula/issues/803)。
-- 修复图片标签获得焦点后工作区快捷键失效的问题。对应 [#774](https://github.com/Kuddev/nebula/issues/774)。
-- 修复日语设置关键词和当前语言快捷键动作名称搜索，同时保留中英文别名以及补齐、预测关键词。对应 [#821](https://github.com/Kuddev/nebula/issues/821)。
-- 修复原生 Tab 补全后嵌套文件路径被截断、路径后缀被误当成新命令的问题。对应 [#676](https://github.com/Kuddev/nebula/issues/676)。
-- 修复 Windows 关机时工作区快照被清空或覆盖，保留标签内已保存的 Agent 会话信息；取消关机后恢复正常保存。对应 [#792](https://github.com/Kuddev/nebula/issues/792)。
-- 修复 MSYS2 Zsh 无法自动发现，以及手动导入终端程序后仍被识别为 Bash 的问题。对应 [#812](https://github.com/Kuddev/nebula/issues/812)。
-- 修复普通全屏 TUI 工具运行时错误显示忙碌转圈的问题，保留程序上报的进度、Agent 活动和连接状态。本项修复已有状态指示，不包含自定义标签标题。对应 [#805](https://github.com/Kuddev/nebula/issues/805)。
-- 修复部分 Windows SSH 主机无法保留 POSIX 启动脚本引号、连接后立即断开的问题；能力检查不通过时打开服务端普通 Shell。对应 [#810](https://github.com/Kuddev/nebula/issues/810)。
-- 修复已识别 CodeBuddy 会话中 Shift+Enter 无法换行的问题，使用其官方终端绑定，同时保留 Codex、PowerShell 原生输入和已协商的键盘协议。对应 [#839](https://github.com/Kuddev/nebula/issues/839)。
-- 修正 CLI 帮助、Shell 补全及配置文档中的 Shell/profile ID 说明：Lua 配置名称不会注册启动别名；自定义 WSL 参数可通过 `-e` 传入。对应 [#665](https://github.com/Kuddev/nebula/issues/665)。
-- 恢复缺失的 Hermes 图标，并为受支持 Agent 图标恢复预期颜色。 ([#832](https://github.com/Kuddev/pebrel/pull/832))
-
-#### 改进
-
-- 增加“项目与支持”入口在悬停背景内的左右留白。对应 [#859](https://github.com/Kuddev/nebula/issues/859)。
-- 扩大按键映射页“清除”和“恢复默认”按钮的点击区域，并在悬停时显示手形光标。 ([#644](https://github.com/Kuddev/pebrel/pull/644))
-- 保留客户端明确上报的状态：运行显示转圈，权限申请或等待输入显示手掌，明确完成显示完成标记。完整 Hook 生命周期不再被静默时间或屏幕猜测覆盖；缺少可操作类型的通知不会被当成请求。
-- 补齐 OpenCode 的权限/问答回复及忙碌、重试、空闲事件。明确的结果事件保留成功、失败或中断；没有结果的空闲事件不会被宣告为成功。准确覆盖范围取决于 CLI 版本及已启用的 Hook，旧版仅上报完成的集成仍保留较窄范围。
-- 可编程配置与脚本插件命令改用 Luau。新建配置使用 `pebrel.luau`，兼容发现旧 `.lua` 文件名；脚本使用 Luau 的语法和标准库，不保证 Lua 5.4 全量兼容。
-- SFTP 改用深色位置框、名称/大小表头、全高滚动文件列表与贴底状态栏，双击进入文件夹。
-- SFTP 加入悬停复制/下载、文件与文件夹上传、Ctrl/Shift 选择、批量下载、远端复制粘贴及拖出下载。上传/下载快捷键在远端文件列表获得焦点时生效。
-- 补充日语设置帮助和选项标签，未翻译语言继续遵循既有回退规则。 ([#793](https://github.com/Kuddev/pebrel/pull/793))
+- 修复 SFTP 无法打开 PNG、JPEG、WebP、BMP 和 GIF 首帧预览的问题。对应 [#861](https://github.com/Kuddev/nebula/issues/861)。
+- 修复 Codex 申请权限时错误显示转圈的问题。
+- 修复侧栏和顶部标签的活动图标偏移。
+- 修复完整 Hook 上报的 Agent 状态被推断覆盖的问题。
+- 修复普通通知错误显示等待输入手掌的问题。
+- 修复 OpenCode 权限和问答回复，以及忙碌和重试状态。
+- 修复将 OpenCode 空闲事件误判为成功的问题。
+- 修复重新挂接受支持的 SSH 会话后 Agent Hook 路由失效的问题。
+- 修复 SSH 会话重新挂接后任务标题没有跟随活动窗格的问题。
+- 修复 AI 任务标题重复显示 CLI 转圈和进度符号的问题。
+- 修复 Windows PowerShell 更换 PSReadLine 组合键后原生鼠标编辑失效的问题。
+- 修复驻留进程收到启动请求但响应丢失时重复开标签的问题。对应 [#797](https://github.com/Kuddev/nebula/issues/797)。
+- 修复绕过列表为空时本地请求走代理的问题，包括 OpenCode 启动。对应 [#807](https://github.com/Kuddev/nebula/issues/807)。
+- 修复终端缩放或选区操作时因光标过期引发的崩溃。对应 [#788](https://github.com/Kuddev/nebula/issues/788)。
+- 修复 fish 中的欢迎命令，兼容有无 Fastfetch 的情况。对应 [#803](https://github.com/Kuddev/nebula/issues/803)。
+- 修复图片标签获得焦点时工作区快捷键失效的问题。对应 [#774](https://github.com/Kuddev/nebula/issues/774)。
+- 修复日语设置和本地化快捷键动作的搜索。对应 [#821](https://github.com/Kuddev/nebula/issues/821)。
+- 修复原生 Tab 补全后嵌套路径被截断的问题。对应 [#676](https://github.com/Kuddev/nebula/issues/676)。
+- 修复 Windows 关机后工作区和 Agent 会话无法完整恢复的问题。对应 [#792](https://github.com/Kuddev/nebula/issues/792)。
+- 修复 MSYS2 Zsh 自动发现及手动导入时的 Shell 识别。对应 [#812](https://github.com/Kuddev/nebula/issues/812)。
+- 修复普通全屏终端工具错误显示忙碌转圈的问题。对应 [#805](https://github.com/Kuddev/nebula/issues/805)。
+- 修复不支持 POSIX 启动集成的 Windows SSH 主机连接后立即断开的问题。对应 [#810](https://github.com/Kuddev/nebula/issues/810)。
+- 修复已识别的 CodeBuddy 会话中 Shift+Enter 无法换行的问题。对应 [#839](https://github.com/Kuddev/nebula/issues/839)。
+- 修复 CLI 帮助、补全和文档中的 Shell 与配置 ID 说明。对应 [#665](https://github.com/Kuddev/nebula/issues/665)。
+- 修复 Linux 长时间运行时 X11 输入法属性名称持续累积的问题。 ([#668](https://github.com/Kuddev/pebrel/pull/668))
+- 修复 Hermes 图标缺失和部分 Agent 图标颜色错误的问题。 ([#832](https://github.com/Kuddev/pebrel/pull/832))
+- 修复“项目与支持”入口悬停背景左右留白不足的问题。对应 [#859](https://github.com/Kuddev/nebula/issues/859)。
+- 修复按键映射页“清除”和“恢复默认”按钮的点击区域过小的问题。 ([#644](https://github.com/Kuddev/pebrel/pull/644))
 
 ### Contributors
 
@@ -908,30 +1516,39 @@ Thanks to [Kuddev](https://github.com/Kuddev), [Aschenbath](https://github.com/A
 
 ### SHA256
 
-- `Pebrel-v2.4.0-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.4.0-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.4.0-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.4.0-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.4.0-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.4.0-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+```text
+cbe20caf54c1a4afc24ddd2b104ac58852ea6d77f8d78357032820c490bcd606  Pebrel-v2.4.0-android-universal-preview.apk
+f8e6d5e1cb600b9a11773f77675c1fae6af5c9e906444675d35dc4681e299dfe  Pebrel-v2.4.0-linux-x64-preview.AppImage
+a46302426ec8bce9f50215cb2c27c18afdc768d0c71c41652a5125ac26609666  Pebrel-v2.4.0-linux-x64-preview.deb
+45306ba9fa5487421a4ca9662e0650f1e7863376ecc6377bbe98a85d779c5c3c  Pebrel-v2.4.0-linux-x64-preview.tar.gz
+0c8a423d14db87851a8f9ffb38b05b576a941d02bb9ce3d90a42344663ef02eb  Pebrel-v2.4.0-macos-arm64-preview.dmg
+35ddd24b24767875d3ee272b221eb8c4d0216018fd4e09be5a835d3bbb391dac  Pebrel-v2.4.0-macos-x64-preview.dmg
+70719726207b8328c20277bd30aa24ae58b7cc718cbc98826d39e414e765609c  Pebrel-v2.4.0-relay-manual.tar.gz
+ef65aee0f03f9fe60fecf495fdbe4ef1b7603800262ef41708286b5cee5cf49e  Pebrel-v2.4.0-windows-arm64-setup.exe
+14e22a37b1cfab797c964468d336508745c1a16ca4853e6e540e42ec5c7ec01d  Pebrel-v2.4.0-windows-arm64.zip
+95f967e2a6e3d6f5fcfcc89abe248ce81e6c260a2ec66fc52f67b894d1626736  Pebrel-v2.4.0-windows-x64-setup.exe
+c3d88a428db402aff27af3a45e2550c8e3b8a5a77a079e580687ed56445c3dc7  Pebrel-v2.4.0-windows-x64.zip
+```
 
 ## 2.3.1 - 2026-10-27
 
-- `Pebrel-v2.3.1-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-android-universal-preview.apk`: `PENDING FINAL BUILD`
-- `Pebrel-v2.3.1-relay-manual.tar.gz`: `PENDING FINAL BUILD`
+```text
+b40bcd922e7340b51893c247695b4b286d330b4e7b27238694a4aee3c345f94b  Pebrel-v2.3.1-android-universal-preview.apk
+516045e26444aa161e4abef7a74cf7e4dbcbe4eecd059c5bfb923da98e33f786  Pebrel-v2.3.1-linux-x64-preview.AppImage
+59bff08d2f07f044029b15c50bb37c2e6b0dca1bb9f82611a80ad03c221f4d85  Pebrel-v2.3.1-linux-x64-preview.deb
+de7586f1afc0d7abea1a4ba20805a7c030f9d281570d2fb25e01a44146ee0808  Pebrel-v2.3.1-linux-x64-preview.tar.gz
+0260651ee08fdb384a5441bb3db836690f4296dd6b45ba4a45e360831f3d8a2f  Pebrel-v2.3.1-macos-arm64-preview.dmg
+2043effa1328dcd5d7926a4139668fb85a416a69654308ea816de67e8c564a6d  Pebrel-v2.3.1-macos-x64-preview.dmg
+a86bc7d886c388089be3208f51d619c47bef29014b9688171f553eb9f20a30fd  Pebrel-v2.3.1-relay-manual.tar.gz
+0b64c4d5cf4c60c7fa40d3f340105b97889cf08d25bd7f9c66079490950c4ee6  Pebrel-v2.3.1-windows-arm64-setup.exe
+583aa3a42b78ed43df732c0d17894482807a6ec5911264e902b5009f7e876605  Pebrel-v2.3.1-windows-arm64.zip
+9e21164f493a1b05fcdc3102baf316371e099e5d0532f5f8a26b2bfae9f0472b  Pebrel-v2.3.1-windows-x64-setup.exe
+e12dcfb573ac5d20e06b234202f1065af12b04979311a2ca10a97969a92f70e5  Pebrel-v2.3.1-windows-x64.zip
+```
 
 ### English
 
-This release synchronizes the fork with upstream Pebrel 2.3.1. It restores comfortable terminal text spacing while keeping supported character-art logos in proportion, makes the default interface font explicit and updates the approved sponsor presentation. Fork-specific SSH local and remote port forwarding with forwarding warnings, Codex tool emphasis, terminal label badges, undo closed tab, macOS command-line editing and reduced-motion gating remain available.
+This maintenance release restores comfortable terminal text spacing while keeping supported character-art logos in proportion. It also makes the default interface font explicit and updates the approved sponsor presentation.
 
 Packages include Windows x64/ARM64 installers and portable ZIPs, macOS Apple Silicon/Intel builds, Linux x64 packages, an Android universal APK and the offline relay package. macOS, Linux and Android retain their Preview distribution labels.
 
@@ -949,7 +1566,7 @@ Packages include Windows x64/ARM64 installers and portable ZIPs, macOS Apple Sil
 
 ### 中文
 
-本维护版本将 fork 同步至上游 Pebrel 2.3.1，恢复舒适的终端正文行距，同时保持受支持字符画标志的正确比例，并让界面默认字体显示更明确、同步已批准的赞助商展示。fork 特有的 SSH 本地与远程端口转发及转发告警、Codex 工具强调、终端标签徽章、撤销关闭标签页、macOS 命令行编辑与减弱动效门控继续保留。
+本维护版本恢复舒适的终端正文行距，同时保持受支持字符画标志的正确比例，并让界面默认字体显示更明确、同步已批准的赞助商展示。
 
 提供 Windows x64/ARM64 安装器与便携 ZIP、macOS Apple Silicon/Intel 包、Linux x64 包、Android universal APK 及离线中继包。macOS、Linux 和 Android 继续保留 Preview 分发标记。
 
@@ -971,341 +1588,9 @@ Packages include Windows x64/ARM64 installers and portable ZIPs, macOS Apple Sil
   <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
 </p>
 
-Thanks to [Kuddev](https://github.com/Kuddev) for the fixes, documentation and release integration. This fork release is published from [Attiv/pebrel](https://github.com/Attiv/pebrel).
+Thanks to [Kuddev](https://github.com/Kuddev) for the fixes, documentation and release integration.
 
-感谢 [Kuddev](https://github.com/Kuddev) 对本版修复、文档与发布整合的贡献。本 fork 版本由 [Attiv/pebrel](https://github.com/Attiv/pebrel) 发布。
-
-## 2.2.7 - 2026-10-26
-
-### English
-
-This release synchronizes the fork with upstream Pebrel 2.3.0 and covers the upstream 2.2.2 and 2.3.0 changes since 2.2.6. Packages are available for Windows x64/ARM64, macOS Apple Silicon/Intel, Linux x64, an Android universal APK and the offline relay package. Fork-specific SSH local and remote port forwarding with forwarding warnings, Codex tool emphasis, terminal label badges, undo closed tab, macOS command-line editing and reduced-motion gating remain available. macOS, Linux and Android retain their Preview distribution labels.
-
-#### Added
-
-- The file tree keeps the active ancestor folder visible while scrolling. Its clickable breadcrumb shows the last three path levels and provides a menu for earlier ancestors.
-- Git history shows author avatars when available, with initials while an image is unavailable or cannot load.
-- Open serial ports as terminal panes using destinations such as `serial:COM3,115200,8N1`. Saved and pinned serial destinations survive restarts, and closing a pane interrupts pending I/O. ([#630](https://github.com/Kuddev/pebrel/pull/630))
-- Optional local hooks for Qoder, CodeBuddy, Qwen Code, Droid and Antigravity are available in Agent settings, disabled by default. Hermes also gains CLI discovery and interactive launch; Hermes hooks and new remote hook installation are not included. ([#518](https://github.com/Kuddev/pebrel/pull/518), [#734](https://github.com/Kuddev/pebrel/pull/734))
-- Completed supported Markdown, JSON and Git commands can display native results within the terminal. Markdown output, including supported ordinary `cat file.md` commands, retains selectable and copyable text, code and tables; JSON presents selectable, collapsible objects and arrays with filtering and compact previews. Long directory listings keep their original colors and links, with the middle rows expandable. The explicit `pebrel view` command also supports pipeline use. ([#704](https://github.com/Kuddev/pebrel/pull/704), [#705](https://github.com/Kuddev/pebrel/pull/705))
-- Native Git patches show file headers, change totals, paired old/new line numbers and per-file collapse. Selection, horizontal scrolling and copying the original patch remain available; unsupported formats fall back to raw output. ([#706](https://github.com/Kuddev/pebrel/pull/706))
-- Drag a split pane by its header grip to exchange positions while keeping its session. Alt-dragging a tab can tear it into a new window, and dragging onto another Pebrel window merges it there. ([#458](https://github.com/Kuddev/pebrel/pull/458), [#575](https://github.com/Kuddev/pebrel/pull/575))
-- Split tabs show outline thumbnails of their horizontal, vertical or nested layout in the sidebar, top tabs and collapsed-sidebar header. Clicking a sidebar or top-tab thumbnail cycles pane focus. ([#746](https://github.com/Kuddev/pebrel/pull/746))
-- Dropping local files or pasting native copied-file entries into a built-in SSH pane uploads them before inserting quoted remote paths. Each batch uses a private remote directory; progress and cancellation are available, and failure inserts no paths. ([#748](https://github.com/Kuddev/pebrel/pull/748))
-- Programs can report idle, working, done, blocked, error, requests and progress through OSC 7501 revision 0.4. Valid program status takes priority over hook and screen-derived activity. ([#691](https://github.com/Kuddev/pebrel/pull/691))
-- Android Preview supports editable terminal key combinations and keeps their order across restarts. Terminal zoom and line-wrapping preferences are retained when reopening a pane. ([#713](https://github.com/Kuddev/pebrel/pull/713), [#700](https://github.com/Kuddev/pebrel/pull/700))
-- The Android session switcher opens independent local or SSH tabs while keeping existing sessions running in the background. ([#715](https://github.com/Kuddev/pebrel/pull/715))
-- macOS video backgrounds play muted and loop behind the terminal. Playback pauses while hidden, minimized, fully occluded or when reduced motion is enabled. ([#562](https://github.com/Kuddev/pebrel/pull/562))
-
-#### Improved
-
-- The interface bundles the compact Geist variable font for English text. Chinese uses installed font fallbacks without adding a bundled Chinese font; terminal font preferences remain independent, and paths and other metadata retain their monospace styling.
-- File filtering uses a softer search field, a clearer Filter files placeholder and quieter case, whole-word and regular-expression controls. Breadcrumbs and terminal actions provide stronger text or icon color feedback on hover with transparent backgrounds.
-- Adjacent choices share a smooth sliding indicator across Settings, SSH controls, Shell and Quick Jump filters, Git views, theme previews and import/export choices. The indicator follows actual option sizes, continues from its visible position when reversed and respects reduced-motion preferences.
-- The Shell and SSH picker uses a shorter search header and more space above its filter choices.
-- Command Manager shows Copy, Edit and Delete on row hover or keyboard focus. The three-dot button is removed; moving commands between folders remains available from the row context menu.
-- Git added and deleted line totals of 1,000 or more use one-decimal k units while retaining their signs and colors.
-- Tab titles, filenames and settings labels use more consistent text weights and spacing. Tab text follows the existing interface-size preference, iconless rows avoid an empty icon gutter, and shell types use plain text labels.
-- Captured-answer reader controls, notices, image selection and image errors follow the interface language. Switching languages preserves the original answer and author-provided image descriptions, and Copy source retains the exact original content. ([#545](https://github.com/Kuddev/pebrel/pull/545))
-- Appearance settings offer an independent interface font choice. Icons use a separate bundled symbol font, so selecting another text font no longer requires loading the complete Maple font solely for icons. ([#770](https://github.com/Kuddev/pebrel/pull/770))
-- Phone mirroring and Runtime commands wake the UI event pump as soon as work arrives. Each JSON response is serialized into one buffer before writing, removing repeated small socket writes from screen reads. ([#759](https://github.com/Kuddev/pebrel/pull/759), [#760](https://github.com/Kuddev/pebrel/pull/760))
-- Terminal output redraws coalesce within an 8 ms interval, and a blinking cursor becomes solid after 8 seconds of silence until activity resumes. Process enumeration runs off the UI thread and Agent detection uses bounded caches. Activity spinner redraws reuse unchanged terminal content, and hidden badges stop requesting animation frames. ([#675](https://github.com/Kuddev/pebrel/pull/675), [#694](https://github.com/Kuddev/pebrel/pull/694))
-- Desktop SSH preserves synchronized redraws across network gaps, batches ready output and keeps receiving output while large input waits for remote capacity. SFTP batches local disk I/O and detects unexpectedly short downloads. Android attachment uploads reuse authentication, and interrupted transfers can resume after connection recovery. ([#725](https://github.com/Kuddev/pebrel/pull/725), [#728](https://github.com/Kuddev/pebrel/pull/728), [#732](https://github.com/Kuddev/pebrel/pull/732), [#711](https://github.com/Kuddev/pebrel/pull/711), [#720](https://github.com/Kuddev/pebrel/pull/720))
-- Desktop application wheel gestures batch their terminal reports into one transport notification. Android application scrolling uses the active terminal connection and coalesces adjacent gestures while preserving direction and scroll distance. ([#719](https://github.com/Kuddev/pebrel/pull/719))
-- Command suggestions rank by usage count and then recency across desktop and Android. Desktop Settings offers a confirmed Clear history action for Pebrel-recorded commands while preserving saved commands and shell-owned history. ([#754](https://github.com/Kuddev/pebrel/pull/754), [#736](https://github.com/Kuddev/pebrel/pull/736))
-- SSH destination completion in WSL reads aliases and Includes from the captured distribution, user and configuration instead of substituting Windows host data. ([#707](https://github.com/Kuddev/pebrel/pull/707))
-- English workspace controls and notifications use the selected language, and Japanese translations cover appearance, fonts, keymap and About settings. Enabled toolbar buttons show pointer feedback, notification cards can be clicked to dismiss, and macOS title-bar controls gain an inset from the window edge. ([#544](https://github.com/Kuddev/pebrel/pull/544), [#639](https://github.com/Kuddev/pebrel/pull/639), [#502](https://github.com/Kuddev/pebrel/pull/502))
-- Sidebar icons regain their original colors when hovered or selected; terminal and SSH icons share a rounded outline. Bundled icons are compressed losslessly while preserving their image content. ([#731](https://github.com/Kuddev/pebrel/pull/731), [#726](https://github.com/Kuddev/pebrel/pull/726), [#733](https://github.com/Kuddev/pebrel/pull/733))
-- Segmented controls preserve their visible position when quickly reversing a transition and respect reduced motion. API-provider entries are hidden from Settings navigation and search, while saved configurations, Agent settings and notification controls remain available. ([#684](https://github.com/Kuddev/pebrel/pull/684), [#745](https://github.com/Kuddev/pebrel/pull/745))
-- Optional file-only `tab_bar_opacity` and `tab_bar_blur` settings let both tab layouts override the whole-window material. Defaults continue to inherit the existing window appearance. ([#751](https://github.com/Kuddev/pebrel/pull/751))
-- Windows Codex identity refreshes reuse a background helper without repeatedly showing the app-starting cursor, and Runtime clients rediscover a resident endpoint after restart. ([#729](https://github.com/Kuddev/pebrel/pull/729), [#721](https://github.com/Kuddev/pebrel/pull/721))
-
-#### Fixed
-
-- Git history lines join across adjacent rows and use smoother branch curves.
-- Git-ignored file and folder names retain their italic styling, and ordinary interface labels avoid unintended bold Chinese text.
-- A tab's custom color strip stays separate from its icon at small interface sizes.
-- Windows recreates a missing temporary welcome script when opening a new tab or split, and retries failed writes instead of keeping a stale cached path. Addresses [#622](https://github.com/Kuddev/pebrel/issues/622).
-- On macOS, default GPUI shortcuts release plain Control character combinations such as Control+K to the terminal while Command shortcuts perform the corresponding interface actions. Explicit user bindings and navigation combinations retain their established behavior. Addresses [#656](https://github.com/Kuddev/pebrel/issues/656). ([#658](https://github.com/Kuddev/pebrel/pull/658))
-- Local file links with trailing line-count annotations, including terminal-truncated annotations, resolve to an existing base file. Existing filenames containing parentheses still take precedence; this does not add line-number navigation. Addresses [#619](https://github.com/Kuddev/pebrel/issues/619). ([#663](https://github.com/Kuddev/pebrel/pull/663))
-- Terminal text keeps the configured glyph size while the default character grid preserves Braille and character-art proportions at fractional display scales. Explicit spacing preferences remain effective. Markdown text selection works across native result rows, and each formula scrollbar stays attached to its formula. ([#770](https://github.com/Kuddev/pebrel/pull/770))
-- Runtime split, zoom and pane-ratio commands commit the visible terminal layout before replying, so immediately following input uses the new PTY geometry. Ordinary window startup keeps its existing size stabilization. ([#769](https://github.com/Kuddev/pebrel/pull/769))
-- Clipboard image uploads in built-in SSH use the original pane's authenticated transport. SFTP subsystem rejection is reported promptly, and cancelling negotiation closes its channel without closing the existing connection. Uploads still require server-side SFTP support. ([#768](https://github.com/Kuddev/pebrel/pull/768))
-- Desktop and Android SSH reconnect restore the original remote session, window and pane, including a selected executable and named socket. Missing targets fall back to the login shell without creating a replacement session. Desktop disconnection keeps existing output and offers reconnect guidance. ([#730](https://github.com/Kuddev/pebrel/pull/730), [#747](https://github.com/Kuddev/pebrel/pull/747), [#757](https://github.com/Kuddev/pebrel/pull/757), [#761](https://github.com/Kuddev/pebrel/pull/761))
-- Android retries transient SSH failures while the app remains running and probes stalled connections on return to the foreground. Reconnecting stays in the same tab and preserves its input; browsing remote history leaves the live input position intact, and focusing input returns to the live pane. ([#715](https://github.com/Kuddev/pebrel/pull/715))
-- Android keeps the last complete synchronized terminal frame during keyboard and tab-layout changes, and sends the settled final terminal size to the peer. This reduces repeated full-screen redraws caused by intermediate keyboard heights. ([#723](https://github.com/Kuddev/pebrel/pull/723))
-- At a supported local Windows PowerShell prompt, clipboard paste uses the current PSReadLine editor so multiline input stays editable until Enter and can be undone together. User key bindings and unsupported editor modes retain their existing behavior. ([#738](https://github.com/Kuddev/pebrel/pull/738))
-- Agent badges recover from lost remote hooks and expired screen-only attention without letting old process probes erase a new hook owner. Supported Claude clients also receive detached permission and failure events through their documented terminal-sequence fallback. ([#674](https://github.com/Kuddev/pebrel/pull/674), [#675](https://github.com/Kuddev/pebrel/pull/675), [#764](https://github.com/Kuddev/pebrel/pull/764), [#765](https://github.com/Kuddev/pebrel/pull/765))
-- OSC 1337 inline images keep their terminal position and ordering through scrolling, overwrite, erase and screen changes. Cleared images cannot reappear from a late decode, and images, formulas and native results share the correct vertical projection. ([#749](https://github.com/Kuddev/pebrel/pull/749), [#316](https://github.com/Kuddev/pebrel/pull/316), [#750](https://github.com/Kuddev/pebrel/pull/750))
-- Ordinary shell directory listings no longer become multiline formulas. Collapsed Monaco fi/fl ligatures fit their terminal cells, and Braille character art uses a continuous dot grid on desktop and Android. ([#701](https://github.com/Kuddev/pebrel/pull/701), [#638](https://github.com/Kuddev/pebrel/pull/638), [#752](https://github.com/Kuddev/pebrel/pull/752), [#756](https://github.com/Kuddev/pebrel/pull/756))
-- Hovering a table while resizing the window no longer crashes when the previous pointer position falls outside the new terminal grid. ([#682](https://github.com/Kuddev/pebrel/pull/682))
-- Failed local shell startup retains the diagnostic and recovery controls instead of immediately closing the pane. Manual launches show their first window even when silent login startup is enabled; WSL startup uses the appropriate guest directory. ([#742](https://github.com/Kuddev/pebrel/pull/742), [#583](https://github.com/Kuddev/pebrel/pull/583), [#735](https://github.com/Kuddev/pebrel/pull/735))
-- Hybrid Tab completion opens history behind a native shell prediction. With automatic copy-on-select disabled, right-click copies a selection or pastes when no selection exists; Ctrl-right-click opens the context menu. ([#444](https://github.com/Kuddev/pebrel/pull/444), [#703](https://github.com/Kuddev/pebrel/pull/703))
-- Ordinary window geometry survives a full exit, with Windows restoring a position on an attached display. Sidebar resize gestures finish when released outside the window. Background opacity applies consistently to terminal and Settings without dimming text or dialogs. ([#460](https://github.com/Kuddev/pebrel/pull/460), [#762](https://github.com/Kuddev/pebrel/pull/762), [#698](https://github.com/Kuddev/pebrel/pull/698))
-- Top tabs respond correctly to horizontal and vertical wheel scrolling, and keyboard tab selection brings the selected tab into view. ([#694](https://github.com/Kuddev/pebrel/pull/694))
-- Concurrent local draft saves targeting the same file cannot overwrite one another: a competing save reports that the file is busy and retains the unsaved draft. On macOS, image previews use decoded dimensions for pointer zoom and pan. ([#585](https://github.com/Kuddev/pebrel/pull/585))
-- The configured network proxy covers update checks and downloads. Windows administrator windows can schedule installer updates and recover their workspace at the original privilege level; an exiting-process path lookup no longer receives an empty path. ([#579](https://github.com/Kuddev/pebrel/pull/579), [#699](https://github.com/Kuddev/pebrel/pull/699))
-- Proxy address editing preserves incomplete scheme drafts, keeps `socks5h://` intact, and exports the configured bypass list as `no_proxy` to new local shells and supported WSL environments. An empty bypass list no longer inherits an unrelated list. ([#384](https://github.com/Kuddev/pebrel/pull/384))
-- TLS certificate verification and bundled roots reject chains through distrusted emSign intermediate keys. ([#717](https://github.com/Kuddev/pebrel/pull/717))
-
-### 中文
-
-本版将分支同步至上游 Pebrel 2.3.0，汇总 2.2.6 以来的上游 2.2.2 与 2.3.0 更新。提供 Windows x64/ARM64、macOS Apple Silicon/Intel、Linux x64 安装包，以及 Android 通用 APK 和离线中转包。分支特有的 SSH 本地/远端端口转发及转发警告、Codex 工具输出强调、终端标签徽标、撤销关闭标签、macOS 命令行编辑和减少动态效果适配继续保留。macOS、Linux 与 Android 延续 Preview 分发标记。
-
-#### 新增
-
-- 文件树滚动时将当前祖先目录保持在顶部；可点击的面包屑显示末尾三级路径，更早的祖先目录通过列表菜单访问。
-- Git 历史在可用时显示作者头像，图片暂不可用或加载失败时显示姓名首字母。
-- 可使用 `serial:COM3,115200,8N1` 等地址将串口打开为终端窗格；保存和置顶的串口地址在重启后保留，关闭窗格会中断待处理的读写。 ([#630](https://github.com/Kuddev/pebrel/pull/630))
-- Agent 设置新增 Qoder、CodeBuddy、Qwen Code、Droid 和 Antigravity 的可选本地 hook，默认关闭；Hermes 增加 CLI 发现及交互启动入口。Hermes hook 和新的远端 hook 安装不在本次范围内。 ([#518](https://github.com/Kuddev/pebrel/pull/518), [#734](https://github.com/Kuddev/pebrel/pull/734))
-- 支持的 Markdown、JSON 和 Git 命令完成后可在终端内显示原生结果；Markdown 输出（包括受支持的普通 `cat file.md` 命令）保留可选择、可复制的文本、代码及表格，JSON 以可选择文本、可折叠的对象和数组展示，支持筛选及紧凑预览。较长的目录列表保留原有颜色和链接，中间行可以折叠、展开；也可通过 `pebrel view` 显式使用并接入管道。 ([#704](https://github.com/Kuddev/pebrel/pull/704), [#705](https://github.com/Kuddev/pebrel/pull/705))
-- 原生 Git 差异显示文件头、增删计数、双列新旧行号和逐文件折叠，保留文本选择、横向滚动及原始 patch 复制；不支持的格式回退到原文。 ([#706](https://github.com/Kuddev/pebrel/pull/706))
-- 可从分屏标题栏的拖拽柄交换窗格位置并保留会话；按住 Alt 拖动标签可将其拆成新窗口，也可将标签拖入另一 Pebrel 窗口。 ([#458](https://github.com/Kuddev/pebrel/pull/458), [#575](https://github.com/Kuddev/pebrel/pull/575))
-- 侧栏、顶部标签和折叠侧栏标题使用轮廓缩略图显示水平、垂直及嵌套分屏布局；点击侧栏或顶部标签中的缩略图可循环切换窗格焦点。 ([#746](https://github.com/Kuddev/pebrel/pull/746))
-- 向内置 SSH 窗格拖入本地文件或粘贴系统复制的文件条目时，先上传，再插入带引号的远端路径。每批文件使用独立远端目录，提供进度与取消，失败时不插入路径。 ([#748](https://github.com/Kuddev/pebrel/pull/748))
-- 程序可通过 OSC 7501 revision 0.4 上报空闲、运行、完成、阻塞、错误、交互请求及进度；有效的程序状态优先于 hook 和屏幕推断。 ([#691](https://github.com/Kuddev/pebrel/pull/691))
-- Android Preview 支持编辑终端组合键，并在重启后保留排列顺序；重新进入窗格时保留终端缩放和自动换行偏好。 ([#713](https://github.com/Kuddev/pebrel/pull/713), [#700](https://github.com/Kuddev/pebrel/pull/700))
-- Android 顶部会话切换器可打开独立的本地或 SSH 标签，已有会话继续在后台运行。 ([#715](https://github.com/Kuddev/pebrel/pull/715))
-- macOS 视频背景可在终端后方静音循环播放；窗口隐藏、最小化、完全被遮挡或启用减少动态效果时暂停。 ([#562](https://github.com/Kuddev/pebrel/pull/562))
-
-#### 改进
-
-- 内置体积较小的 Geist 可变字体用于英文界面；中文使用本机字体回退，不增加内置中文字库。终端字体偏好保持独立，路径等辅助信息继续使用等宽字体。
-- 文件过滤框采用更柔和的颜色和清晰的“过滤文件...”占位提示，大小写、全词及正则选项的默认颜色更克制；路径和终端操作按钮在悬停时通过更明显的文字或图标颜色反馈，背景保持透明。
-- 设置、SSH、Shell 与 Quick Jump 筛选、Git 视图、主题预览及导入导出的紧邻选项共用平滑滑动指示器；浮块跟随真实选项尺寸，快速反向时从当前位置继续，并遵循减少动态效果设置。
-- Shell 和 SSH 选择器调矮搜索栏，并增加筛选选项上方的留白。
-- 命令管理器中的复制、编辑、删除操作在整行悬停或键盘聚焦时显示；移除三个点按钮，命令分组移动继续通过行右键菜单访问。
-- Git 增删行数达到 1,000 时使用保留一位小数的 k 单位，并保留正负号及原有颜色。
-- 统一 Tab 标题、文件名及设置标签的字重和间距；Tab 文字继续读取原有界面字号偏好，无图标行不保留空白图标槽，Shell 类型使用纯文字标签。
-- 完整回答阅读器的控件、提示、图片选择和图片错误跟随界面语言；切换语言保留回答原文及作者提供的图片说明，“复制原文”保留完整原始内容。 ([#545](https://github.com/Kuddev/pebrel/pull/545))
-- 外观设置新增独立的界面字体选择；图标使用单独打包的符号字体，选择其他文字字体时，无需仅为图标加载完整 Maple 字体。 ([#770](https://github.com/Kuddev/pebrel/pull/770))
-- 手机镜像和 Runtime 命令到达后立即唤醒界面事件处理；每条 JSON 响应先写入完整缓冲再发送，消除读屏时反复小块写入 socket 的开销。 ([#759](https://github.com/Kuddev/pebrel/pull/759), [#760](https://github.com/Kuddev/pebrel/pull/760))
-- 终端输出重绘在 8 毫秒窗口内合并；闪烁光标在静默 8 秒后保持常亮，恢复活动后继续闪烁。进程枚举移到界面线程之外，Agent 检测使用有界缓存；活动指示器重绘复用未变化的终端内容，隐藏的状态图标停止请求动画帧。 ([#675](https://github.com/Kuddev/pebrel/pull/675), [#694](https://github.com/Kuddev/pebrel/pull/694))
-- 桌面 SSH 跨网络间隙保留同步重绘，合并已就绪输出，并在大段输入等待远端接收能力时持续读取输出；SFTP 合并本地磁盘读写并检测异常提前结束的下载。Android 附件上传复用认证，传输中断后可在连接恢复时继续。 ([#725](https://github.com/Kuddev/pebrel/pull/725), [#728](https://github.com/Kuddev/pebrel/pull/728), [#732](https://github.com/Kuddev/pebrel/pull/732), [#711](https://github.com/Kuddev/pebrel/pull/711), [#720](https://github.com/Kuddev/pebrel/pull/720))
-- 桌面应用滚轮手势将终端报告合并为一次传输通知；Android 应用内滚动直接使用当前终端连接，合并相邻手势并保留方向和滚动距离。 ([#719](https://github.com/Kuddev/pebrel/pull/719))
-- 桌面与 Android 的命令建议先按使用次数、再按最近使用时间排序；桌面设置新增需要确认的“清空历史”，清理 Pebrel 记录的命令并保留保存命令及 Shell 自身历史。 ([#754](https://github.com/Kuddev/pebrel/pull/754), [#736](https://github.com/Kuddev/pebrel/pull/736))
-- WSL 中的 SSH 目标补全读取对应发行版、用户及配置中的 Host 别名与 Include，不以 Windows 主机配置替代。 ([#707](https://github.com/Kuddev/pebrel/pull/707))
-- 工作区控件与通知正确使用所选英文界面，外观、字体、快捷键及关于设置补齐日语翻译；可用工具栏按钮提供手型指针反馈，点击通知卡片即可关闭，macOS 标题栏控件与窗口边缘保持留白。 ([#544](https://github.com/Kuddev/pebrel/pull/544), [#639](https://github.com/Kuddev/pebrel/pull/639), [#502](https://github.com/Kuddev/pebrel/pull/502))
-- 侧栏图标在悬停或选中时恢复原色，终端与 SSH 图标统一使用圆角轮廓；内置图标经无损压缩，图像内容保持一致。 ([#731](https://github.com/Kuddev/pebrel/pull/731), [#726](https://github.com/Kuddev/pebrel/pull/726), [#733](https://github.com/Kuddev/pebrel/pull/733))
-- 分段控件快速反向切换时从当前显示位置继续过渡，并遵循减少动态效果设置。API 服务商入口在设置导航和搜索中隐藏，已有配置、Agent 设置及通知控制继续保留。 ([#684](https://github.com/Kuddev/pebrel/pull/684), [#745](https://github.com/Kuddev/pebrel/pull/745))
-- 可通过配置文件中的 `tab_bar_opacity` 和 `tab_bar_blur` 为两种标签布局单独设置材质；默认继续继承窗口外观。 ([#751](https://github.com/Kuddev/pebrel/pull/751))
-- Windows Codex 身份刷新复用后台辅助进程，避免反复出现程序启动指针；Runtime 客户端在重启后重新发现常驻端点。 ([#729](https://github.com/Kuddev/pebrel/pull/729), [#721](https://github.com/Kuddev/pebrel/pull/721))
-
-#### 修复
-
-- Git 历史线路在相邻行之间连续连接，并采用更平滑的分支曲线。
-- Git 忽略的文件和文件夹名称保留斜体，普通界面标签避免出现意外加粗的中文。
-- 较小界面字号下，Tab 的自定义色条与图标保持间距。
-- Windows 新建标签或分屏时会重建丢失的临时欢迎脚本，写入失败后可重试，避免持续使用失效的缓存路径。对应 [#622](https://github.com/Kuddev/pebrel/issues/622)。
-- macOS 的默认 GPUI 快捷键将 Control+K 等纯 Control 字符组合交给终端，使用 Command 快捷键执行对应界面操作；显式用户绑定及导航组合保留原有行为。对应 [#656](https://github.com/Kuddev/pebrel/issues/656)。 ([#658](https://github.com/Kuddev/pebrel/pull/658))
-- 带有尾随行数说明的本地文件链接可回退到实际存在的基础文件，也兼容终端截断后的说明；真实带括号的文件名仍优先匹配，本次不增加行号导航。对应 [#619](https://github.com/Kuddev/pebrel/issues/619)。 ([#663](https://github.com/Kuddev/pebrel/pull/663))
-- 终端文字保持所选字号，默认字符网格在非整数显示缩放下仍保持盲文及字符图形的比例，并继续遵循显式间距设置。Markdown 原生结果可跨行选择文本，各公式的滚动条保持在对应公式内。 ([#770](https://github.com/Kuddev/pebrel/pull/770))
-- Runtime 分屏、缩放和窗格比例命令在回复前提交可见终端布局，紧接着到达的输入因此使用新的 PTY 尺寸；普通开窗保留原有尺寸稳定过程。 ([#769](https://github.com/Kuddev/pebrel/pull/769))
-- 内置 SSH 的剪贴板图片上传复用原窗格已认证的连接；服务器拒绝 SFTP 子系统时及时报告，取消协商会关闭所属通道而保留现有连接。上传仍需服务器支持 SFTP。 ([#768](https://github.com/Kuddev/pebrel/pull/768))
-- 桌面和 Android SSH 重连恢复原远端会话、窗口和窗格，并保留所选可执行文件及命名 socket；目标失效时回到登录 Shell，不新建替代会话。桌面断线后保留已有输出并提供重连提示。 ([#730](https://github.com/Kuddev/pebrel/pull/730), [#747](https://github.com/Kuddev/pebrel/pull/747), [#757](https://github.com/Kuddev/pebrel/pull/757), [#761](https://github.com/Kuddev/pebrel/pull/761))
-- Android 在应用运行期间重试暂时性 SSH 故障，回到前台时探测停滞连接；重连保留当前标签和输入。浏览远端历史不会改变实时输入位置，聚焦输入后返回实时窗格。 ([#715](https://github.com/Kuddev/pebrel/pull/715))
-- Android 在键盘及标签布局变化期间保留上一完整同步终端画面，待尺寸稳定后再向远端提交最终大小，减少中间键盘高度反复触发全屏重绘。 ([#723](https://github.com/Kuddev/pebrel/pull/723))
-- 在受支持的本地 Windows PowerShell 提示符中，剪贴板粘贴交给当前 PSReadLine 编辑器，多行内容在按 Enter 前保持可编辑，并可整体撤销；保留用户按键绑定及不支持模式的原有行为。 ([#738](https://github.com/Kuddev/pebrel/pull/738))
-- Agent 状态可从远端 hook 丢失及过期的屏幕等待输入状态中恢复，旧进程探测结果不会清掉新的 hook 所有者；支持的 Claude 客户端还可通过其 terminal-sequence 回退机制接收脱离终端的权限及失败事件。 ([#674](https://github.com/Kuddev/pebrel/pull/674), [#675](https://github.com/Kuddev/pebrel/pull/675), [#764](https://github.com/Kuddev/pebrel/pull/764), [#765](https://github.com/Kuddev/pebrel/pull/765))
-- OSC 1337 内联图片在滚动、覆盖、擦除及屏幕切换时保持正确位置和顺序；已清除图片不会因延迟解码重新出现，图片、公式和原生结果使用一致的纵向位置映射。 ([#749](https://github.com/Kuddev/pebrel/pull/749), [#316](https://github.com/Kuddev/pebrel/pull/316), [#750](https://github.com/Kuddev/pebrel/pull/750))
-- 普通 Shell 目录列表不再误变成多行公式；Monaco 的 fi/fl 连字适配各自终端格，桌面和 Android 的盲文字符图形使用连续点阵。 ([#701](https://github.com/Kuddev/pebrel/pull/701), [#638](https://github.com/Kuddev/pebrel/pull/638), [#752](https://github.com/Kuddev/pebrel/pull/752), [#756](https://github.com/Kuddev/pebrel/pull/756))
-- 调整窗口大小时，即使旧鼠标悬停位置暂时落在新终端网格之外，表格链接检测也不会导致崩溃。 ([#682](https://github.com/Kuddev/pebrel/pull/682))
-- 本地 Shell 启动失败时保留诊断和恢复入口，不立即关闭窗格；即使启用登录时静默启动，手动打开仍显示首个窗口。WSL 启动使用正确的来宾目录。 ([#742](https://github.com/Kuddev/pebrel/pull/742), [#583](https://github.com/Kuddev/pebrel/pull/583), [#735](https://github.com/Kuddev/pebrel/pull/735))
-- 原生 Shell 预测文字存在时，混合模式的 Tab 补全仍可打开历史列表；关闭选中自动复制后，右键按选区状态执行复制或粘贴，Ctrl+右键打开菜单。 ([#444](https://github.com/Kuddev/pebrel/pull/444), [#703](https://github.com/Kuddev/pebrel/pull/703))
-- 普通窗口尺寸在完整退出后仍可恢复，Windows 会在仍连接的显示器上恢复位置；侧栏调整宽度时在窗口外松开也能结束拖拽。终端与设置页一致应用背景不透明度，文字及对话框保持不透明。 ([#460](https://github.com/Kuddev/pebrel/pull/460), [#762](https://github.com/Kuddev/pebrel/pull/762), [#698](https://github.com/Kuddev/pebrel/pull/698))
-- 顶部标签正确响应横向与纵向滚轮，键盘切换标签时自动将所选标签滚动到可见位置。 ([#694](https://github.com/Kuddev/pebrel/pull/694))
-- 多个本地草稿并发保存到同一文件时不会互相覆盖；竞争中的保存会提示文件忙，并保留未保存草稿。macOS 图片预览使用解码后的实际尺寸处理指针缩放与拖拽。 ([#585](https://github.com/Kuddev/pebrel/pull/585))
-- 自定义网络代理覆盖更新检查与下载；Windows 管理员窗口可安排安装器更新，并按原权限级别恢复工作区，同时修复进程退出期间将空路径交给路径查询的问题。 ([#579](https://github.com/Kuddev/pebrel/pull/579), [#699](https://github.com/Kuddev/pebrel/pull/699))
-- 代理地址编辑保留尚未输入完整的协议草稿，原样保存 `socks5h://`，并将绕过列表以 `no_proxy` 传入新本地 Shell 和受支持的 WSL 环境；空绕过列表不再继承无关的旧列表。 ([#384](https://github.com/Kuddev/pebrel/pull/384))
-- 更新 TLS 证书验证与内置根证书，拒绝经过已撤销信任的 emSign 中间密钥的证书链。 ([#717](https://github.com/Kuddev/pebrel/pull/717))
-
-### Contributors
-
-<p>
-  <a href="https://github.com/Aschenbath"><img src="https://avatars.githubusercontent.com/u/184111764?u=62162f4e7b3f129daba0f79108bdab1b0f35d1bc&amp;v=4&amp;s=96" width="48" height="48" alt="Aschenbath" title="Aschenbath" /></a>
-  <a href="https://github.com/gac0812"><img src="https://avatars.githubusercontent.com/u/176676871?u=e462db4b41f89412201fa2819af7c3671254efd1&amp;v=4&amp;s=96" width="48" height="48" alt="gac0812" title="gac0812" /></a>
-  <a href="https://github.com/galact-byte"><img src="https://avatars.githubusercontent.com/u/94279960?v=4&amp;s=96" width="48" height="48" alt="galact-byte" title="galact-byte" /></a>
-  <a href="https://github.com/JoyElliot"><img src="https://avatars.githubusercontent.com/u/72300219?v=4&amp;s=96" width="48" height="48" alt="JoyElliot" title="JoyElliot" /></a>
-  <a href="https://github.com/Kuddev"><img src="https://avatars.githubusercontent.com/u/292709043?v=4&amp;s=96" width="48" height="48" alt="Kuddev" title="Kuddev" /></a>
-  <a href="https://github.com/onlynet"><img src="https://avatars.githubusercontent.com/u/21923781?v=4&amp;s=96" width="48" height="48" alt="onlynet" title="onlynet" /></a>
-  <a href="https://github.com/SAY-5"><img src="https://avatars.githubusercontent.com/u/240962040?u=ea3a784f3da9513ba857d9c2ea922f82f9162234&amp;v=4&amp;s=96" width="48" height="48" alt="SAY-5" title="SAY-5" /></a>
-  <a href="https://github.com/Sch2048"><img src="https://avatars.githubusercontent.com/u/54873406?u=039def9ef7410b58e5e4c763bf80d376d8ada4be&amp;v=4&amp;s=96" width="48" height="48" alt="Sch2048" title="Sch2048" /></a>
-  <a href="https://github.com/Tettu0530"><img src="https://avatars.githubusercontent.com/u/89886910?u=185e3e2bc51772d93886f9af83cfa525e725f0a8&amp;v=4&amp;s=96" width="48" height="48" alt="Tettu0530" title="Tettu0530" /></a>
-  <a href="https://github.com/ventupx"><img src="https://avatars.githubusercontent.com/u/279300415?u=dc1a5fe3a011a23dd4737e04880b40895f3b0d39&amp;v=4&amp;s=96" width="48" height="48" alt="ventupx" title="ventupx" /></a>
-  <a href="https://github.com/WilliamWang1721"><img src="https://avatars.githubusercontent.com/u/140129782?u=febdc34cca0b41f2d017adfbe7e59b92505bcfe6&amp;v=4&amp;s=96" width="48" height="48" alt="WilliamWang1721" title="WilliamWang1721" /></a>
-  <a href="https://github.com/wyr-zal"><img src="https://avatars.githubusercontent.com/u/178097553?v=4&amp;s=96" width="48" height="48" alt="wyr-zal" title="wyr-zal" /></a>
-  <a href="https://github.com/yellatiamo"><img src="https://avatars.githubusercontent.com/u/245780149?u=220f609ea3fb0a60cfbfd2c1d69748815a5d687d&amp;v=4&amp;s=96" width="48" height="48" alt="yellatiamo" title="yellatiamo" /></a>
-  <a href="https://github.com/YinBuLiao"><img src="https://avatars.githubusercontent.com/u/35324248?u=fc85b1d3b4e57bc16b65bd34afee1ac4652f5e95&amp;v=4&amp;s=96" width="48" height="48" alt="YinBuLiao" title="YinBuLiao" /></a>
-  <a href="https://github.com/zuiho-kai"><img src="https://avatars.githubusercontent.com/u/31877877?u=3e7105b52f51b17f93c06353dc446badee36bbce&amp;v=4&amp;s=96" width="48" height="48" alt="zuiho-kai" title="zuiho-kai" /></a>
-</p>
-
-Thanks to [Aschenbath](https://github.com/Aschenbath), [gac0812](https://github.com/gac0812), [galact-byte](https://github.com/galact-byte), [JoyElliot](https://github.com/JoyElliot), [Kuddev](https://github.com/Kuddev), [onlynet](https://github.com/onlynet), [SAY-5](https://github.com/SAY-5), [Sch2048](https://github.com/Sch2048), [Tettu0530](https://github.com/Tettu0530), [ventupx](https://github.com/ventupx), [WilliamWang1721](https://github.com/WilliamWang1721), [wyr-zal](https://github.com/wyr-zal), [yellatiamo](https://github.com/yellatiamo), [YinBuLiao](https://github.com/YinBuLiao) and [zuiho-kai](https://github.com/zuiho-kai) for the changes and release integration.
-
-感谢以上贡献者对本版功能、修复、翻译与发布整合的贡献。
-
-**SHA256**
-
-- `Pebrel-v2.2.7-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-android-universal-preview.apk`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.7-relay-manual.tar.gz`: `PENDING FINAL BUILD`
-
-## 2.2.6 - 2026-10-16
-
-### English
-
-#### Added
-
-- Added: Saved commands support selection and batch deletion, clearing all or built-in commands, and restoring deleted built-ins. Batch deletion, clearing commands and removing custom folders ask for confirmation; removing a folder keeps its commands in Ungrouped. Changing the search or folder clears the selection. Addresses [#511](https://github.com/Kuddev/pebrel/issues/511). ([#530](https://github.com/Kuddev/pebrel/pull/530))
-- Added: Terminal scrollbars offer Auto-hide, On hover and Always modes, applied to open terminals. Minimum-size thumbs keep their position when grabbed at the live bottom. Addresses [#425](https://github.com/Kuddev/pebrel/issues/425). ([#447](https://github.com/Kuddev/pebrel/pull/447))
-- Added: New WSL Zsh panes report their directory and command boundaries after guest verification, allowing directory-dependent features to follow them. Existing Zsh configuration and explicit startup choices are preserved; panes opened before verification keep their original startup environment. ([#409](https://github.com/Kuddev/pebrel/pull/409))
-- Added: Editable Markdown previews offer centered floating drafts for formulas and images, with live formula previews, image thumbnails and dimensions, and a local image picker. Cancel discards the draft; Done applies a document edit that can be undone or redone. Saving the file remains a separate action. ([#649](https://github.com/Kuddev/pebrel/pull/649), [#652](https://github.com/Kuddev/pebrel/pull/652))
-- Added: Find literal text in retained terminal output, with match counts, previous/next navigation and case matching. Open search with Ctrl+Shift+H, with Command+F also available on macOS. Search input stays out of the shell and the terminal grid keeps its size. ([#650](https://github.com/Kuddev/pebrel/pull/650), [#652](https://github.com/Kuddev/pebrel/pull/652))
-- Added: Choose a completed shell command to search its retained output, jump to its start or end, or copy it. Supported command results also offer a copy control on hover with feedback. Command scopes require shell integration; copies are limited to 8 MiB, and expired or oversized output leaves the clipboard unchanged. ([#650](https://github.com/Kuddev/pebrel/pull/650))
-- Added: Hovering a Markdown link shows Edit, Open and Copy actions and a stronger underline. Open and Copy keep the full destination; Edit changes only the selected occurrence, preserves its label and supports cancel and undo. Files are saved separately, and documents without edit permission keep Edit disabled.
-
-#### Improved
-
-- Improved: Inline code in Markdown uses rounded backgrounds and horizontal padding while preserving original source text, copied content, links and selection offsets. ([#649](https://github.com/Kuddev/pebrel/pull/649))
-- Improved: Reader/source switching sits before the upper-right toolbar divider and uses the same sliding indicator transition as Settings, including continuous retargeting and reduced-motion behavior. The file menu brings together path/name copying and applicable local-file actions. ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- Improved: Code-block language and copy controls appear along the top on hover or keyboard focus without reserving extra layout space. ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- Improved: Terminal search appears before Command Manager in both tab layouts. Search and the command palette use compact controls with clearer spacing, search scope and match feedback. ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- Improved: Add 351 Japanese translations from the 2.2.0 catalog for backup, phone remote, backgrounds, terminal effects, SSH forwarding and theme management. Newer untranslated entries continue to use the existing English fallback. ([#568](https://github.com/Kuddev/pebrel/pull/568))
-- Improved: Focus rings retain keyboard and pointer styling without repeatedly triggering theme updates when their color is unchanged. ([#648](https://github.com/Kuddev/pebrel/pull/648))
-
-#### Fixed
-
-- Fixed: macOS remote-backup setup saves WebDAV passwords and S3 secrets through the existing system credential store instead of rejecting the final step as Windows-only. Linux uses the existing Secret Service adapter; environment-variable precedence and storage failures retain their established behavior. Addresses [#561](https://github.com/Kuddev/pebrel/issues/561). ([#581](https://github.com/Kuddev/pebrel/pull/581))
-- Fixed: Copy and Cut in saved-command name and multiline command fields provide feedback; empty selections remain quiet and Undo is preserved. Identical notifications in different windows no longer suppress each other. Addresses [#510](https://github.com/Kuddev/pebrel/issues/510). ([#584](https://github.com/Kuddev/pebrel/pull/584))
-- Fixed: Command-dialog inputs retain native paste shortcuts after terminal Paste is disabled or remapped. Restoring defaults takes effect in existing windows without restarting. Addresses [#509](https://github.com/Kuddev/pebrel/issues/509). ([#534](https://github.com/Kuddev/pebrel/pull/534))
-- Fixed: Assigning bare input or editing keys such as Enter, Space or letters to an action requires confirmation before the binding can intercept normal typing. ([#350](https://github.com/Kuddev/pebrel/pull/350))
-- Fixed: Chinese punctuation and following prose are excluded from bare URL targets, while custom hint expressions retain their existing behavior. ([#635](https://github.com/Kuddev/pebrel/pull/635))
-- Fixed: The sidebar Tab scrollbar no longer flickers when its decorative thumb is hovered; drawing, hit testing and dragging keep consistent geometry. ([#636](https://github.com/Kuddev/pebrel/pull/636))
-- Fixed: SGR 2 dim text is rendered correctly, distinguishing thinking text and suggestions in tools such as Claude Code from normal input. Inverse, palette and OSC colors retain their correct roles without dimming twice. Addresses [#617](https://github.com/Kuddev/pebrel/issues/617). ([#564](https://github.com/Kuddev/pebrel/pull/564))
-- Fixed: Overflowing single-cell glyphs such as circled numbers fit their terminal cell instead of overlapping neighboring text. Private-use icon glyphs retain their existing treatment. Addresses [#570](https://github.com/Kuddev/pebrel/issues/570). ([#611](https://github.com/Kuddev/pebrel/pull/611))
-- Fixed: Windows MSVC source builds reserve an 8 MiB main-thread stack, preventing the Git-panel stack overflow reported in debug builds. Addresses [#569](https://github.com/Kuddev/pebrel/issues/569). ([#612](https://github.com/Kuddev/pebrel/pull/612))
-- Fixed: SSH destinations accept compound JumpServer usernames and preserve the literal identity in history, authentication and native command arguments. Native Unicode acceptance remains governed by the installed SSH client. ([#588](https://github.com/Kuddev/pebrel/pull/588))
-- Fixed: Pending local SSH port-forward operations finish on the surviving terminal after it moves to another window and the original window closes, releasing the pending state so further operations remain available. ([#586](https://github.com/Kuddev/pebrel/pull/586))
-- Fixed: Remote Files follows each SSH pane's reported directory while preserving manual browsing when the directory has not changed. Canceled or outdated listings release their owned work and cannot replace the current pane's results. Addresses [#557](https://github.com/Kuddev/pebrel/issues/557). ([#582](https://github.com/Kuddev/pebrel/pull/582))
-- Fixed: SSH launcher, command-palette and Quick Jump searches include groups, tags and notes, with multiple keywords and Unicode-aware case handling. Connection identity, pin order and hidden state are preserved. Addresses [#482](https://github.com/Kuddev/pebrel/issues/482). ([#525](https://github.com/Kuddev/pebrel/pull/525))
-- Fixed: Native PowerShell launched from a WSL UNC path starts in the Windows home directory so CMD-based child launchers receive a valid working directory. Ordinary network shares and WSL shells keep their directories. ([#462](https://github.com/Kuddev/pebrel/pull/462))
-- Fixed: Repeated Windows administrator launches follow the configured window-reuse policy while preserving the selected program, literal arguments and working directory. Elevated launches remain separate from ordinary windows. ([#573](https://github.com/Kuddev/pebrel/pull/573))
-- Fixed: Starting Pebrel at the end of installation clears the inherited DPI compatibility override for that launch and then restores the installer's original environment, preventing the installer's override from affecting application scaling. ([#555](https://github.com/Kuddev/pebrel/pull/555))
-- Fixed: New relay installations on systemd 247–250, including Debian 11 and Ubuntu 22.04, select a compatible service definition. The Android Preview APK's bundled relay and matching offline relay kit include this fix. Servers that already recorded the broken definition require an uninstall before reinstalling. ([#537](https://github.com/Kuddev/pebrel/pull/537))
-- Fixed: The Markdown reader scrolls when the pointer is over either side margin or the top whitespace, instead of responding only over the text. ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- Fixed: Long display formulas keep their text size and scroll horizontally without widening the page or shifting surrounding content. ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- Fixed: Ctrl-click resolves HTTP(S) URLs split across aligned continuation rows in bordered terminal table cells, without including padding or neighboring columns. Normal terminal soft wraps and OSC 8 targets keep their complete destination; artificial search limits no longer produce clickable URL prefixes. Addresses [#620](https://github.com/Kuddev/pebrel/issues/620).
-- Fixed: Android forwards alternate-screen gestures through negotiated mouse or arrow input in direct SSH sessions and desktop mirroring, including phone-only line reflow. Primary-screen history stays independent even when a program enables mouse tracking; a queued application gesture arriving after fullscreen exit does not move PC history. Fullscreen program changes remain shared between devices.
-- Fixed: Linux silent startup respects initial window visibility; closing through the client titlebar follows the workspace's keep-session guard, and normal and quick-terminal windows use the installed desktop identity. Global-shortcut activation retains portal tokens and reports unavailable registration. Portal and compositor support still govern activation. Addresses [#629](https://github.com/Kuddev/pebrel/issues/629) and [#624](https://github.com/Kuddev/pebrel/issues/624). ([#642](https://github.com/Kuddev/pebrel/pull/642))
-- Fixed: Plugin manifests cannot grant themselves Runtime methods that the host has not opened to plugins. Package checks and native/Lua command dispatch enforce the same capability boundary. ([#647](https://github.com/Kuddev/pebrel/pull/647))
-- Fixed: Markdown reference links keep their resolved destinations through parsing and rendering, so hovering, opening and copying them receive the complete target instead of an empty URL.
-- Fixed: SSH panel login stopping when a configured remote port forward is refused. With `ExitOnForwardFailure` unset or set to `no`, Pebrel now warns about unavailable forwarding and continues opening the terminal; explicit `yes` still stops that connection attempt.
-- Fixed: Forwarding warnings identify the unavailable route without reporting it as active. Explicit manual forwarding failures and broken SSH connections still report errors.
-
-### 中文
-
-#### 新增
-
-- 新增：保存命令支持勾选与批量删除、清空全部或内置命令，以及恢复已删除的内置命令。批量删除、清空及删除自定义文件夹前先确认；文件夹中的命令保留在“未分组”，切换搜索条件或文件夹时清除当前选择。对应 [#511](https://github.com/Kuddev/pebrel/issues/511)。 ([#530](https://github.com/Kuddev/pebrel/pull/530))
-- 新增：终端滚动条提供自动隐藏、悬停显示、始终显示三种模式，并立即应用到已打开的终端；最小滚动块在实时底部被抓取时保持位置。对应 [#425](https://github.com/Kuddev/pebrel/issues/425)。 ([#447](https://github.com/Kuddev/pebrel/pull/447))
-- 新增：WSL 的 Zsh 来宾环境核验完成后，新打开的窗格可上报当前目录和命令边界，供目录相关功能跟随。保留用户原有 Zsh 配置及显式启动选择；核验完成前打开的窗格继续使用原启动环境。 ([#409](https://github.com/Kuddev/pebrel/pull/409))
-- 新增：可编辑 Markdown 文档的阅读预览支持点击公式或图片，打开居中的悬浮编辑草稿，提供公式原位预览、图片缩略图与尺寸、本地图片选择。取消会丢弃草稿，完成后应用到文档并支持撤销、重做；文件仍通过原有保存操作写入磁盘。 ([#649](https://github.com/Kuddev/pebrel/pull/649), [#652](https://github.com/Kuddev/pebrel/pull/652))
-- 新增：终端支持字面文本查找，可搜索当前保留的输出，显示匹配计数并前后跳转，支持大小写匹配。通过 Ctrl+Shift+H 打开，macOS 也可使用 Command+F；搜索输入不会发送到 Shell，也不会改变终端网格尺寸。 ([#650](https://github.com/Kuddev/pebrel/pull/650), [#652](https://github.com/Kuddev/pebrel/pull/652))
-- 新增：可选择已完成的 Shell 命令，搜索其保留输出、跳转到起止位置或复制整段输出；适用的命令结果还提供悬停复制与反馈。按命令限定范围依赖 Shell 集成；复制上限为 8 MiB，输出过期或过大时保留原剪贴板内容。 ([#650](https://github.com/Kuddev/pebrel/pull/650))
-- 新增：Markdown 链接悬停显示 Edit、Open、Copy，并加粗链接下划线。打开和复制保留完整目标；编辑只修改选中的链接，保留标签文字，支持取消与撤销。文件仍单独保存，无编辑权限的文档禁用 Edit。
-
-#### 改进
-
-- 改进：Markdown 行内代码采用圆角底色及水平留白，同时保留原始源码、复制内容、链接和选区位置。 ([#649](https://github.com/Kuddev/pebrel/pull/649))
-- 改进：阅读与源码切换放到右上工具栏竖线前，采用与设置相同的滑动指示器，快速反向切换可连续过渡，并遵循减少动态效果设置；文件菜单集中提供复制路径、复制文件名及适用的本地文件操作。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- 改进：代码块的语言与复制控件在悬停或键盘焦点进入时显示于顶部，不额外占用正文布局空间。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- 改进：两种标签布局都将终端搜索放到命令管理器前；终端查找与命令面板采用更紧凑的控件，并改善留白、搜索范围和匹配反馈的呈现。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- 改进：补齐 2.2.0 文案目录中的 351 条日语翻译，覆盖备份、手机远程、背景、终端效果、SSH 转发及主题管理；后续尚未翻译的条目继续使用既有英文回退。 ([#568](https://github.com/Kuddev/pebrel/pull/568))
-- 改进：焦点环颜色未变化时不再反复触发主题更新，键盘与鼠标操作切换仍能更新正确的焦点样式。 ([#648](https://github.com/Kuddev/pebrel/pull/648))
-
-#### 修复
-
-- 修复：macOS 远端备份向导通过既有系统凭据存储保存 WebDAV 密码和 S3 secret，避免最后一步被仅限 Windows 的分支拒绝；Linux 使用既有 Secret Service 适配器，保留环境变量优先级及存储失败语义。对应 [#561](https://github.com/Kuddev/pebrel/issues/561)。 ([#581](https://github.com/Kuddev/pebrel/pull/581))
-- 修复：保存命令的名称和多行命令输入框在复制、剪切后提供反馈，空选区保持安静并保留撤销能力；不同窗口中的相同通知不会互相吞掉。对应 [#510](https://github.com/Kuddev/pebrel/issues/510)。 ([#584](https://github.com/Kuddev/pebrel/pull/584))
-- 修复：禁用或重映射终端粘贴后，命令对话框输入框仍保留原生粘贴快捷键；恢复默认无需重启即可在已有窗口生效。对应 [#509](https://github.com/Kuddev/pebrel/issues/509)。 ([#534](https://github.com/Kuddev/pebrel/pull/534))
-- 修复：将 Enter、空格或字母等无修饰键的输入、编辑按键绑定为动作前，先确认其会影响正常输入。 ([#350](https://github.com/Kuddev/pebrel/pull/350))
-- 修复：裸 URL 后的中文标点及正文不再被误识别为链接目标的一部分，自定义链接识别表达式保留原行为。 ([#635](https://github.com/Kuddev/pebrel/pull/635))
-- 修复：侧栏 Tab 滚动条悬停时不再出现滑块闪烁，绘制、命中与拖动保持一致的几何规则。 ([#636](https://github.com/Kuddev/pebrel/pull/636))
-- 修复：终端正确显示 SGR 2 淡化文字，使 Claude Code 等工具的思考内容、自动建议与普通输入可区分；反色、调色板及 OSC 颜色保持正确归属，并避免二次变暗。对应 [#617](https://github.com/Kuddev/pebrel/issues/617)。 ([#564](https://github.com/Kuddev/pebrel/pull/564))
-- 修复：带圈数字等溢出的单列字形适配其终端格，避免覆盖相邻文字；私用区图标字形保留原有处理方式。对应 [#570](https://github.com/Kuddev/pebrel/issues/570)。 ([#611](https://github.com/Kuddev/pebrel/pull/611))
-- 修复：Windows MSVC 源码构建为主线程预留 8 MiB 栈空间，修复调试构建打开 Git 面板时报告的栈溢出。对应 [#569](https://github.com/Kuddev/pebrel/issues/569)。 ([#612](https://github.com/Kuddev/pebrel/pull/612))
-- 修复：SSH 连接支持 JumpServer 复合用户名，并在历史记录、认证和原生命令参数中保留字面身份；原生 Unicode 用户名支持仍取决于所安装的 SSH 客户端。 ([#588](https://github.com/Kuddev/pebrel/pull/588))
-- 修复：终端移至其他窗口并关闭原窗口后，等待中的本地 SSH 端口转发操作仍由存活终端处理结果并释放等待状态，后续操作可继续使用。 ([#586](https://github.com/Kuddev/pebrel/pull/586))
-- 修复：远端 Files 跟随各 SSH 窗格上报的目录，目录未变化时保留手动浏览；取消或过期的列表请求释放所属工作，不能覆盖当前窗格的结果。对应 [#557](https://github.com/Kuddev/pebrel/issues/557)。 ([#582](https://github.com/Kuddev/pebrel/pull/582))
-- 修复：SSH 启动器、命令面板和 Quick Jump 搜索包含分组、标签及备注，支持多关键词和 Unicode 大小写处理，保留连接身份、固定顺序及隐藏状态。对应 [#482](https://github.com/Kuddev/pebrel/issues/482)。 ([#525](https://github.com/Kuddev/pebrel/pull/525))
-- 修复：从 WSL UNC 路径启动原生 PowerShell 时使用 Windows 主目录，使 CMD 类子程序得到有效工作目录；普通网络共享和 WSL Shell 保留原目录。 ([#462](https://github.com/Kuddev/pebrel/pull/462))
-- 修复：重复以管理员启动 Windows 终端时遵循配置的窗口复用策略，并保留所选程序、字面参数和工作目录；提权启动与普通窗口保持隔离。 ([#573](https://github.com/Kuddev/pebrel/pull/573))
-- 修复：安装结束启动 Pebrel 时，为本次启动清除继承的 DPI 兼容标记，随后恢复安装器原有环境，避免安装器的兼容设置影响应用缩放。 ([#555](https://github.com/Kuddev/pebrel/pull/555))
-- 修复：在 systemd 247～250（如 Debian 11、Ubuntu 22.04）上新安装中继时选择兼容的服务定义；Android Preview APK 内嵌中继及配套离线中继包均包含此修复。已经记录旧错误定义的服务器仍需先卸载中继再重新安装。 ([#537](https://github.com/Kuddev/pebrel/pull/537))
-- 修复：Markdown 阅读页在指针位于两侧或顶部留白时也能滚动，不再仅对正文区域的滚轮输入响应。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- 修复：长显示公式保持字号并支持横向滚动，不再撑宽页面或挤动周围正文。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
-- 修复：Ctrl 点击终端有边框表格内对齐续行的 HTTP(S) 链接时，拼接同一单元格的完整地址，不夹入留白或相邻列；普通终端自动折行与 OSC 8 链接保留完整目标，搜索人为限额不再生成可点击的 URL 前缀。对应 [#620](https://github.com/Kuddev/pebrel/issues/620)。
-- 修复：Android 直接 SSH 和桌面镜像中的备用屏手势按协商后的鼠标或方向键协议发送，也支持手机独立换行显示。主屏即使启用鼠标追踪仍保留手机独立历史；全屏退出后才到达的排队手势不会滚动 PC 历史。全屏程序内容的变化仍由两端共享。
-- 修复：Linux 静默启动遵循初始窗口可见性；通过客户端标题栏关闭时沿用工作区的会话驻留守卫，普通窗口与快速终端使用已安装的桌面身份。全局快捷键保留 portal 激活令牌，并反馈注册不可用的情况；唤起能力仍取决于 portal 和合成器支持。对应 [#629](https://github.com/Kuddev/pebrel/issues/629)、[#624](https://github.com/Kuddev/pebrel/issues/624)。 ([#642](https://github.com/Kuddev/pebrel/pull/642))
-- 修复：插件清单自行声明权限时，不能调用宿主尚未开放给插件的 Runtime 方法；包检查和 native/Lua 命令执行遵循同一能力边界。 ([#647](https://github.com/Kuddev/pebrel/pull/647))
-- 修复：Markdown 引用式链接在解析和渲染之间保留已解析地址，悬停、打开和复制可取得完整目标，不再得到空 URL。
-- 修复：配置的远端端口转发被拒绝时，SSH 面板无法继续登录的问题。`ExitOnForwardFailure` 未设置或为 `no` 时，Pebrel 会提示转发不可用并继续打开终端；显式设置为 `yes` 时仍会停止本次连接。
-- 修复：转发警告会说明不可用的路由，不会将其显示为已启用；手动创建转发失败和 SSH 连接中断仍会报告错误。
-
-### Contributors
-
-<p>
-  <a href="https://github.com/Aschenbath"><img src="https://avatars.githubusercontent.com/u/184111764?v=4&amp;s=96" width="48" height="48" alt="Aschenbath" title="Aschenbath" /></a>
-  <a href="https://github.com/M1nt-Ch0c0"><img src="https://avatars.githubusercontent.com/u/232783406?v=4&amp;s=96" width="48" height="48" alt="M1nt-Ch0c0" title="M1nt-Ch0c0" /></a>
-  <a href="https://github.com/MomentDerek"><img src="https://avatars.githubusercontent.com/u/40252940?v=4&amp;s=96" width="48" height="48" alt="MomentDerek" title="MomentDerek" /></a>
-  <a href="https://github.com/Sakyvo"><img src="https://avatars.githubusercontent.com/u/169263722?v=4&amp;s=96" width="48" height="48" alt="Sakyvo" title="Sakyvo" /></a>
-  <a href="https://github.com/Tettu0530"><img src="https://avatars.githubusercontent.com/u/89886910?v=4&amp;s=96" width="48" height="48" alt="Tettu0530" title="Tettu0530" /></a>
-  <a href="https://github.com/WilliamWang1721"><img src="https://avatars.githubusercontent.com/u/140129782?v=4&amp;s=96" width="48" height="48" alt="WilliamWang1721" title="WilliamWang1721" /></a>
-  <a href="https://github.com/YinBuLiao"><img src="https://avatars.githubusercontent.com/u/35324248?v=4&amp;s=96" width="48" height="48" alt="YinBuLiao" title="YinBuLiao" /></a>
-  <a href="https://github.com/azzliang6"><img src="https://avatars.githubusercontent.com/u/112920194?v=4&amp;s=96" width="48" height="48" alt="azzliang6" title="azzliang6" /></a>
-  <a href="https://github.com/drchiodo"><img src="https://avatars.githubusercontent.com/u/30090207?v=4&amp;s=96" width="48" height="48" alt="drchiodo" title="drchiodo" /></a>
-</p>
-
-- [@Aschenbath](https://github.com/Aschenbath) — [#525](https://github.com/Kuddev/pebrel/pull/525), [#530](https://github.com/Kuddev/pebrel/pull/530), [#534](https://github.com/Kuddev/pebrel/pull/534)
-- [@azzliang6](https://github.com/azzliang6) — [#537](https://github.com/Kuddev/pebrel/pull/537)
-- [@drchiodo](https://github.com/drchiodo) — [#564](https://github.com/Kuddev/pebrel/pull/564)
-- [@Kuddev](https://github.com/Kuddev) — [#506](https://github.com/Kuddev/pebrel/pull/506), [#528](https://github.com/Kuddev/pebrel/pull/528), [#529](https://github.com/Kuddev/pebrel/pull/529), [#532](https://github.com/Kuddev/pebrel/pull/532), [#573](https://github.com/Kuddev/pebrel/pull/573), [#577](https://github.com/Kuddev/pebrel/pull/577), [#613](https://github.com/Kuddev/pebrel/pull/613), [#635](https://github.com/Kuddev/pebrel/pull/635), [#636](https://github.com/Kuddev/pebrel/pull/636), [#641](https://github.com/Kuddev/pebrel/pull/641), [#642](https://github.com/Kuddev/pebrel/pull/642), [#647](https://github.com/Kuddev/pebrel/pull/647), [#648](https://github.com/Kuddev/pebrel/pull/648), [#649](https://github.com/Kuddev/pebrel/pull/649), [#650](https://github.com/Kuddev/pebrel/pull/650), [#652](https://github.com/Kuddev/pebrel/pull/652), [#657](https://github.com/Kuddev/pebrel/pull/657)
-- [@M1nt-Ch0c0](https://github.com/M1nt-Ch0c0) — [#555](https://github.com/Kuddev/pebrel/pull/555)
-- [@MomentDerek](https://github.com/MomentDerek) — [#409](https://github.com/Kuddev/pebrel/pull/409)
-- [@Sakyvo](https://github.com/Sakyvo) — [#350](https://github.com/Kuddev/pebrel/pull/350)
-- [@Tettu0530](https://github.com/Tettu0530) — [#568](https://github.com/Kuddev/pebrel/pull/568)
-- [@WilliamWang1721](https://github.com/WilliamWang1721) — [#447](https://github.com/Kuddev/pebrel/pull/447), [#462](https://github.com/Kuddev/pebrel/pull/462), [#611](https://github.com/Kuddev/pebrel/pull/611), [#612](https://github.com/Kuddev/pebrel/pull/612)
-- [@YinBuLiao](https://github.com/YinBuLiao) — [#581](https://github.com/Kuddev/pebrel/pull/581), [#582](https://github.com/Kuddev/pebrel/pull/582), [#584](https://github.com/Kuddev/pebrel/pull/584), [#586](https://github.com/Kuddev/pebrel/pull/586), [#588](https://github.com/Kuddev/pebrel/pull/588)
-
-- [@wlkhn123](https://github.com/wlkhn123) — SSH forwarding compatibility / SSH 转发兼容性修复
-
-Thank you to the authors of the linked changes and to everyone who reported and verified these issues.
-感谢上述改动的作者，以及报告和核验这些问题的贡献者。
-
-[Full comparison since v2.2.0 / 自 v2.2.0 起的完整提交对比](https://github.com/Kuddev/pebrel/compare/v2.2.0...v2.2.1) also includes build, test and release-maintenance changes. / 同时包含构建、测试与发行维护改动。
-
----
-
-**SHA256**
-
-- `Pebrel-v2.2.6-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-android-universal-preview.apk`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.6-relay-manual.tar.gz`: `PENDING FINAL BUILD`
+感谢 [Kuddev](https://github.com/Kuddev) 对本版修复、文档与发布整合的贡献。
 
 ## 2.3.0 - 2026-10-26
 
@@ -1609,15 +1894,15 @@ Thanks to [Aschenbath](https://github.com/Aschenbath), [gac0812](https://github.
 
 ## 2.2.2 - 2026-10-16
 
-- `Pebrel-v2.2.2-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
+- `Pebrel-v2.2.2-linux-x64-preview.AppImage`: `7ea76a93d49724eba09c5ba1a59b88e52047d937bca1107caa48b13b64248781`
+- `Pebrel-v2.2.2-linux-x64-preview.deb`: `47fbd6e31657dfab0621f4f48e3faee10488f3c5b9964382fcfda8b205bed765`
+- `Pebrel-v2.2.2-linux-x64-preview.tar.gz`: `39a8582a2830ac06737192ca37ad9ac5285567ea6076ad74ace59545d06d19dd`
+- `Pebrel-v2.2.2-macos-arm64-preview.dmg`: `2658e970643de72258cc483f0d2f0cda0f125298fe3b2871ced1b0f36542c84b`
+- `Pebrel-v2.2.2-macos-x64-preview.dmg`: `783ef14e8454c67d94c0231166e18270bf22711139db05456efc4e828d6dc48e`
+- `Pebrel-v2.2.2-windows-x64.zip`: `78ce7464b73b63ae2b8f6629bf7774dd2fe4738f4d2bb6c7f4cbb44aba4e79f5`
+- `Pebrel-v2.2.2-windows-x64-setup.exe`: `d2a48efc43c96a19de1661817bfbf598a0e05fe053c0bf7bad27030d97d4afe8`
+- `Pebrel-v2.2.2-windows-arm64.zip`: `2cb8987325a99f0adecf112daa9b32f37a51fe2e2416173ea04be256d77946aa`
+- `Pebrel-v2.2.2-windows-arm64-setup.exe`: `1bbf7c945c179bb2e2a647af3ca22ee2f5eb20e686160dd9d70740827eca640d`
 
 ### English
 
@@ -1690,239 +1975,149 @@ Thanks to Aschenbath ([#545](https://github.com/Kuddev/pebrel/pull/545)), YinBuL
 
 感谢 Aschenbath（[#545](https://github.com/Kuddev/pebrel/pull/545)）、YinBuLiao（[#658](https://github.com/Kuddev/pebrel/pull/658)）、galact-byte（[#663](https://github.com/Kuddev/pebrel/pull/663)）和 Kuddev 对修复、界面改进及发布整合的贡献。
 
-## 2.2.5 - 2026-10-12
+## 2.2.1 - 2026-10-15
 
 ### English
 
 #### Added
 
-- Expanded the top-right command manager to 146 built-in command templates: 60 for Linux, 40 for macOS, 40 for Windows PowerShell, and 6 shared Docker/Conda templates.
-- Added always-accessible Linux, macOS and Windows (PowerShell) folders, with English and Simplified Chinese purpose labels and platform/tool requirements. Existing search, copy, insert, save-copy, move and hide actions remain available.
-- Templates insert without submitting Enter, so parameters can be reviewed or edited before running. Existing custom commands, explicit group assignments and hidden templates are preserved.
-
-### 中文
-
-#### 新增
-
-- 右上角命令管理器的内置命令库扩充至 146 条模板：Linux 60 条、macOS 40 条、Windows PowerShell 40 条，以及通用 Docker/Conda 模板 6 条。
-- 新增始终可访问的 Linux、macOS、Windows（PowerShell）平台分组，提供中英用途名称及平台、工具要求说明；保留现有搜索、复制、插入、另存副本、移动和隐藏操作。
-- 模板只插入，不自动按 Enter 执行，可先检查或修改参数再运行；保留已有自定义命令、显式分组和隐藏记录。
-
-### Contributors
-
-| Contributor | Contributions |
-| --- | --- |
-| [wlkhn123](https://github.com/wlkhn123) | Built-in platform command catalogues / 平台分组内置命令库 |
-
----
-
-**SHA256**
-
-- `Pebrel-v2.2.5-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-android-universal-preview.apk`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.5-relay-manual.tar.gz`: `PENDING FINAL BUILD`
-
-## 2.2.4 - 2026-10-12
-
-### English
-
-#### Added
-
-- Expanded the top-right command manager to 146 built-in command templates: 60 for Linux, 40 for macOS, 40 for Windows PowerShell, and 6 shared Docker/Conda templates.
-- Added always-accessible Linux, macOS and Windows (PowerShell) folders, with English and Simplified Chinese purpose labels and platform/tool requirements. Existing search, copy, insert, save-copy, move and hide actions remain available.
-- Templates insert without submitting Enter, so parameters can be reviewed or edited before running. Existing custom commands, explicit group assignments and hidden templates are preserved.
-
-### 中文
-
-#### 新增
-
-- 右上角命令管理器的内置命令库扩充至 146 条模板：Linux 60 条、macOS 40 条、Windows PowerShell 40 条，以及通用 Docker/Conda 模板 6 条。
-- 新增始终可访问的 Linux、macOS、Windows（PowerShell）平台分组，提供中英用途名称及平台、工具要求说明；保留现有搜索、复制、插入、另存副本、移动和隐藏操作。
-- 模板只插入，不自动按 Enter 执行，可先检查或修改参数再运行；保留已有自定义命令、显式分组和隐藏记录。
-
-### Contributors
-
-| Contributor | Contributions |
-| --- | --- |
-| [wlkhn123](https://github.com/wlkhn123) | Built-in platform command catalogues / 平台分组内置命令库 |
-
----
-
-**SHA256**
-
-- `Pebrel-v2.2.4-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-android-universal-preview.apk`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.4-relay-manual.tar.gz`: `PENDING FINAL BUILD`
-
-## 2.2.3 - 2026-10-10
-
-### English
-
-#### Fixed
-
-- Fixed: Terminal tool badges follow the current foreground Agent rather than a retained resume identity, and stop trusting process evidence that has been disproved.
-- Fixed: Clearing or remapping the reopen-tab shortcut preserves native text Undo and Redo in input fields and file editors.
-- Fixed: Clicking the already-selected tab returns keyboard focus to its content, including after leaving Settings.
-- Fixed: Undoing the closure of a remote document or merge view no longer unexpectedly reopens an older unrelated tab.
-- Fixed: Native CMD recognizes a fresh prompt after the terminal parser has already restored shell input modes, without getting stuck in a running state.
-
-### 中文
-
-#### 修复
-
-- 修复：终端工具徽章跟随当前前台 Agent，而不是残留的会话恢复身份；进程证据被反证后不再作为徽章依据。
-- 修复：清除或改绑“重新打开已关闭标签页”快捷键后，输入框和文件编辑器的原生撤销、重做仍然可用。
-- 修复：点击已选中的标签页会将键盘焦点交还给其内容，包括退出设置页后的场景。
-- 修复：撤销关闭远程文档或合并视图时，不再意外恢复更早关闭的无关标签页。
-- 修复：终端解析器已恢复 Shell 输入模式后，原生 CMD 能识别新的提示符，不再卡在运行中状态。
-
-### Contributors
-
-| Contributor | Contributions |
-| --- | --- |
-| [wlkhn123](https://github.com/wlkhn123) | Terminal, shortcut and window fixes |
-
----
-
-**SHA256**
-
-- `Pebrel-v2.2.3-linux-x64-preview.AppImage`: `2e2e395d93a58005ff92a6c23b3830ac753a26f9945e6bbc92c81ec583139871`
-- `Pebrel-v2.2.3-linux-x64-preview.deb`: `425a46b813a16e07898b6aa1344aed7f08f90e334e2c68de43550eba03b6ab72`
-- `Pebrel-v2.2.3-linux-x64-preview.tar.gz`: `5acd0b5e051de1cde68dac9ea7b97d5441f64ea1705049f765cba334b24c135a`
-- `Pebrel-v2.2.3-macos-arm64-preview.dmg`: `ceb955afcacd284f7310b859dca3b50d6873ab53b9add5d3665666dd4151a5bc`
-- `Pebrel-v2.2.3-macos-x64-preview.dmg`: `8383acbbfb7d7718ec1fb6c1e64d55bc0f4e6d398c3035f2d336172ff336ff7f`
-- `Pebrel-v2.2.3-windows-x64.zip`: `91175068464e47f906dcef9f84505821dc23b9e06d7133f6b62d86a22ebe04e3`
-- `Pebrel-v2.2.3-windows-x64-setup.exe`: `3903ea4ad9b05fa02aa6116521d327f2678ba84bfc9ce0417f44efe7595b3a98`
-- `Pebrel-v2.2.3-windows-arm64.zip`: `f9f9b01a19664da376e49ac67bf3674ab38ad614d14b396f1622a35702a505be`
-- `Pebrel-v2.2.3-windows-arm64-setup.exe`: `46e9afddd27db0555f7295e528a61d9ca001b3f34cccf6ea0f35f9b4c325c35b`
-- `Pebrel-v2.2.3-android-universal-preview.apk`: `8ea9f301203463fb61e77b04d56af8f45e11209cb3232a39a06d53804a31bbde`
-- `Pebrel-v2.2.3-relay-manual.tar.gz`: `b581f3b670ac7ed33eebac700e1211d89512184bdd17b2f5c061f09f9d698309`
-
-## 2.2.2 - 2026-10-10
-
-### English
-
-#### Fixed
-
-- Fixed: Terminal tool badges follow the current foreground Agent rather than a retained resume identity, and stop trusting process evidence that has been disproved.
-- Fixed: Clearing or remapping the reopen-tab shortcut preserves native text Undo and Redo in input fields and file editors.
-- Fixed: Clicking the already-selected tab returns keyboard focus to its content, including after leaving Settings.
-- Fixed: Undoing the closure of a remote document or merge view no longer unexpectedly reopens an older unrelated tab.
-- Fixed: Native CMD recognizes a fresh prompt after the terminal parser has already restored shell input modes, without getting stuck in a running state.
-
-### 中文
-
-#### 修复
-
-- 修复：终端工具徽章跟随当前前台 Agent，而不是残留的会话恢复身份；进程证据被反证后不再作为徽章依据。
-- 修复：清除或改绑“重新打开已关闭标签页”快捷键后，输入框和文件编辑器的原生撤销、重做仍然可用。
-- 修复：点击已选中的标签页会将键盘焦点交还给其内容，包括退出设置页后的场景。
-- 修复：撤销关闭远程文档或合并视图时，不再意外恢复更早关闭的无关标签页。
-- 修复：终端解析器已恢复 Shell 输入模式后，原生 CMD 能识别新的提示符，不再卡在运行中状态。
-
-### Contributors
-
-| Contributor | Contributions |
-| --- | --- |
-| [wlkhn123](https://github.com/wlkhn123) | Terminal, shortcut and window fixes |
-
----
-
-**SHA256**
-
-- `Pebrel-v2.2.2-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-android-universal-preview.apk`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.2-relay-manual.tar.gz`: `PENDING FINAL BUILD`
-
-## 2.2.1 - 2026-10-09
-
-### English
-
-#### Added
-
-- Added: Terminal label badges providing live status indicators for active sessions and commands, with dedicated appearance settings and reset support.
-- Added: Reopen closed tab / undo tab closure (Cmd+Z on macOS or action dispatch) restoring the closed tab and pane layout at its original position with preserved session metadata.
-- Added: macOS command line editing shortcuts (Cmd+Delete for line clear, Cmd+Left/Right for line start/end navigation, Option+Delete for word backward kill) matching native macOS terminal conventions.
-- Added: SSH remote port forwarding alongside local port forwarding with direction-aware forward management.
-- Added: Interaction motion gating via appearance animation settings, honoring system Reduce Motion preferences while keeping keyboard navigation instantaneous.
-
-#### Fixed
-
-- Fixed: Restored shell-owned input modes and keyboard stacks at authoritative command boundaries, preventing protocol writes after shell exit or SSH disconnection without disrupting active AI sessions.
-- Fixed: Persist and restore native window geometry and display bounds across application restarts independently of tab restoration.
-- Fixed: OpenSSH bracketed loopback forward syntax ([127.0.0.1]:port and IPv6 addresses) resolved from ssh -G including Include file expansion.
+- Added: Saved commands support selection and batch deletion, clearing all or built-in commands, and restoring deleted built-ins. Batch deletion, clearing commands and removing custom folders ask for confirmation; removing a folder keeps its commands in Ungrouped. Changing the search or folder clears the selection. Addresses [#511](https://github.com/Kuddev/pebrel/issues/511). ([#530](https://github.com/Kuddev/pebrel/pull/530))
+- Added: Terminal scrollbars offer Auto-hide, On hover and Always modes, applied to open terminals. Minimum-size thumbs keep their position when grabbed at the live bottom. Addresses [#425](https://github.com/Kuddev/pebrel/issues/425). ([#447](https://github.com/Kuddev/pebrel/pull/447))
+- Added: New WSL Zsh panes report their directory and command boundaries after guest verification, allowing directory-dependent features to follow them. Existing Zsh configuration and explicit startup choices are preserved; panes opened before verification keep their original startup environment. ([#409](https://github.com/Kuddev/pebrel/pull/409))
+- Added: Editable Markdown previews offer centered floating drafts for formulas and images, with live formula previews, image thumbnails and dimensions, and a local image picker. Cancel discards the draft; Done applies a document edit that can be undone or redone. Saving the file remains a separate action. ([#649](https://github.com/Kuddev/pebrel/pull/649), [#652](https://github.com/Kuddev/pebrel/pull/652))
+- Added: Find literal text in retained terminal output, with match counts, previous/next navigation and case matching. Open search with Ctrl+Shift+H, with Command+F also available on macOS. Search input stays out of the shell and the terminal grid keeps its size. ([#650](https://github.com/Kuddev/pebrel/pull/650), [#652](https://github.com/Kuddev/pebrel/pull/652))
+- Added: Choose a completed shell command to search its retained output, jump to its start or end, or copy it. Supported command results also offer a copy control on hover with feedback. Command scopes require shell integration; copies are limited to 8 MiB, and expired or oversized output leaves the clipboard unchanged. ([#650](https://github.com/Kuddev/pebrel/pull/650))
+- Added: Hovering a Markdown link shows Edit, Open and Copy actions and a stronger underline. Open and Copy keep the full destination; Edit changes only the selected occurrence, preserves its label and supports cancel and undo. Files are saved separately, and documents without edit permission keep Edit disabled.
 
 #### Improved
 
-- Improved: Terminal render color resolution isolated into a lifecycle-owned submodule to keep element footprint within architecture line limits.
-- Improved: Settings search and appearance controls updated with responsive transitions and verified reset isolation.
+- Improved: Inline code in Markdown uses rounded backgrounds and horizontal padding while preserving original source text, copied content, links and selection offsets. ([#649](https://github.com/Kuddev/pebrel/pull/649))
+- Improved: Reader/source switching sits before the upper-right toolbar divider and uses the same sliding indicator transition as Settings, including continuous retargeting and reduced-motion behavior. The file menu brings together path/name copying and applicable local-file actions. ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- Improved: Code-block language and copy controls appear along the top on hover or keyboard focus without reserving extra layout space. ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- Improved: Terminal search appears before Command Manager in both tab layouts. Search and the command palette use compact controls with clearer spacing, search scope and match feedback. ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- Improved: Add 351 Japanese translations from the 2.2.0 catalog for backup, phone remote, backgrounds, terminal effects, SSH forwarding and theme management. Newer untranslated entries continue to use the existing English fallback. ([#568](https://github.com/Kuddev/pebrel/pull/568))
+- Improved: Focus rings retain keyboard and pointer styling without repeatedly triggering theme updates when their color is unchanged. ([#648](https://github.com/Kuddev/pebrel/pull/648))
+
+#### Fixed
+
+- Fixed: macOS remote-backup setup saves WebDAV passwords and S3 secrets through the existing system credential store instead of rejecting the final step as Windows-only. Linux uses the existing Secret Service adapter; environment-variable precedence and storage failures retain their established behavior. Addresses [#561](https://github.com/Kuddev/pebrel/issues/561). ([#581](https://github.com/Kuddev/pebrel/pull/581))
+- Fixed: Copy and Cut in saved-command name and multiline command fields provide feedback; empty selections remain quiet and Undo is preserved. Identical notifications in different windows no longer suppress each other. Addresses [#510](https://github.com/Kuddev/pebrel/issues/510). ([#584](https://github.com/Kuddev/pebrel/pull/584))
+- Fixed: Command-dialog inputs retain native paste shortcuts after terminal Paste is disabled or remapped. Restoring defaults takes effect in existing windows without restarting. Addresses [#509](https://github.com/Kuddev/pebrel/issues/509). ([#534](https://github.com/Kuddev/pebrel/pull/534))
+- Fixed: Assigning bare input or editing keys such as Enter, Space or letters to an action requires confirmation before the binding can intercept normal typing. ([#350](https://github.com/Kuddev/pebrel/pull/350))
+- Fixed: Chinese punctuation and following prose are excluded from bare URL targets, while custom hint expressions retain their existing behavior. ([#635](https://github.com/Kuddev/pebrel/pull/635))
+- Fixed: The sidebar Tab scrollbar no longer flickers when its decorative thumb is hovered; drawing, hit testing and dragging keep consistent geometry. ([#636](https://github.com/Kuddev/pebrel/pull/636))
+- Fixed: SGR 2 dim text is rendered correctly, distinguishing thinking text and suggestions in tools such as Claude Code from normal input. Inverse, palette and OSC colors retain their correct roles without dimming twice. Addresses [#617](https://github.com/Kuddev/pebrel/issues/617). ([#564](https://github.com/Kuddev/pebrel/pull/564))
+- Fixed: Overflowing single-cell glyphs such as circled numbers fit their terminal cell instead of overlapping neighboring text. Private-use icon glyphs retain their existing treatment. Addresses [#570](https://github.com/Kuddev/pebrel/issues/570). ([#611](https://github.com/Kuddev/pebrel/pull/611))
+- Fixed: Windows MSVC source builds reserve an 8 MiB main-thread stack, preventing the Git-panel stack overflow reported in debug builds. Addresses [#569](https://github.com/Kuddev/pebrel/issues/569). ([#612](https://github.com/Kuddev/pebrel/pull/612))
+- Fixed: SSH destinations accept compound JumpServer usernames and preserve the literal identity in history, authentication and native command arguments. Native Unicode acceptance remains governed by the installed SSH client. ([#588](https://github.com/Kuddev/pebrel/pull/588))
+- Fixed: Pending local SSH port-forward operations finish on the surviving terminal after it moves to another window and the original window closes, releasing the pending state so further operations remain available. ([#586](https://github.com/Kuddev/pebrel/pull/586))
+- Fixed: Remote Files follows each SSH pane's reported directory while preserving manual browsing when the directory has not changed. Canceled or outdated listings release their owned work and cannot replace the current pane's results. Addresses [#557](https://github.com/Kuddev/pebrel/issues/557). ([#582](https://github.com/Kuddev/pebrel/pull/582))
+- Fixed: SSH launcher, command-palette and Quick Jump searches include groups, tags and notes, with multiple keywords and Unicode-aware case handling. Connection identity, pin order and hidden state are preserved. Addresses [#482](https://github.com/Kuddev/pebrel/issues/482). ([#525](https://github.com/Kuddev/pebrel/pull/525))
+- Fixed: Native PowerShell launched from a WSL UNC path starts in the Windows home directory so CMD-based child launchers receive a valid working directory. Ordinary network shares and WSL shells keep their directories. ([#462](https://github.com/Kuddev/pebrel/pull/462))
+- Fixed: Repeated Windows administrator launches follow the configured window-reuse policy while preserving the selected program, literal arguments and working directory. Elevated launches remain separate from ordinary windows. ([#573](https://github.com/Kuddev/pebrel/pull/573))
+- Fixed: Starting Pebrel at the end of installation clears the inherited DPI compatibility override for that launch and then restores the installer's original environment, preventing the installer's override from affecting application scaling. ([#555](https://github.com/Kuddev/pebrel/pull/555))
+- Fixed: New relay installations on systemd 247–250, including Debian 11 and Ubuntu 22.04, select a compatible service definition. The Android Preview APK's bundled relay and matching offline relay kit include this fix. Servers that already recorded the broken definition require an uninstall before reinstalling. ([#537](https://github.com/Kuddev/pebrel/pull/537))
+- Fixed: The Markdown reader scrolls when the pointer is over either side margin or the top whitespace, instead of responding only over the text. ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- Fixed: Long display formulas keep their text size and scroll horizontally without widening the page or shifting surrounding content. ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- Fixed: Ctrl-click resolves HTTP(S) URLs split across aligned continuation rows in bordered terminal table cells, without including padding or neighboring columns. Normal terminal soft wraps and OSC 8 targets keep their complete destination; artificial search limits no longer produce clickable URL prefixes. Addresses [#620](https://github.com/Kuddev/pebrel/issues/620).
+- Fixed: Android forwards alternate-screen gestures through negotiated mouse or arrow input in direct SSH sessions and desktop mirroring, including phone-only line reflow. Primary-screen history stays independent even when a program enables mouse tracking; a queued application gesture arriving after fullscreen exit does not move PC history. Fullscreen program changes remain shared between devices.
+- Fixed: Linux silent startup respects initial window visibility; closing through the client titlebar follows the workspace's keep-session guard, and normal and quick-terminal windows use the installed desktop identity. Global-shortcut activation retains portal tokens and reports unavailable registration. Portal and compositor support still govern activation. Addresses [#629](https://github.com/Kuddev/pebrel/issues/629) and [#624](https://github.com/Kuddev/pebrel/issues/624). ([#642](https://github.com/Kuddev/pebrel/pull/642))
+- Fixed: Plugin manifests cannot grant themselves Runtime methods that the host has not opened to plugins. Package checks and native/Lua command dispatch enforce the same capability boundary. ([#647](https://github.com/Kuddev/pebrel/pull/647))
+- Fixed: Markdown reference links keep their resolved destinations through parsing and rendering, so hovering, opening and copying them receive the complete target instead of an empty URL.
 
 ### 中文
 
 #### 新增
 
-- 新增：终端状态标签徽章（Terminal Label Badges），为活动会话和命令提供实时状态指示，并在外观设置中支持独立开关及重置。
-- 新增：重新打开已关闭标签页/撤销关闭（macOS 上为 Cmd+Z 或对应操作），按原始位置与窗格布局恢复关闭的标签页并保留会话元数据。
-- 新增：macOS 原生行编辑快捷键支持（Cmd+Delete 删除至行首、Cmd+Left/Right 跳转行首/行尾、Option+Delete 向后删除单词），符合 macOS 原生终端交互惯例。
-- 新增：SSH 远端端口转发（RemoteForward）及方向感知的端口转发管理，与本地端口转发统一协同。
-- 新增：交互动效受外观动画设置与系统“减弱动态效果”偏好统一控制，键盘操作保持即时响应。
-
-#### 修复
-
-- 修复：在权威命令边界恢复 Shell 独占输入模式与键盘协议栈，并在 Shell 退出或 SSH 断开后阻止协议写入，不影响活动 AI 会话或备用屏幕提示。
-- 修复：应用重启时独立于标签页恢复持久化并还原原生窗口尺寸与屏幕位置。
-- 修复：支持解析 ssh -G 及 Include 展开中的 OpenSSH 中括号形式回环转发与 IPv6 地址（如 [127.0.0.1]:port）。
+- 新增：保存命令支持勾选与批量删除、清空全部或内置命令，以及恢复已删除的内置命令。批量删除、清空及删除自定义文件夹前先确认；文件夹中的命令保留在“未分组”，切换搜索条件或文件夹时清除当前选择。对应 [#511](https://github.com/Kuddev/pebrel/issues/511)。 ([#530](https://github.com/Kuddev/pebrel/pull/530))
+- 新增：终端滚动条提供自动隐藏、悬停显示、始终显示三种模式，并立即应用到已打开的终端；最小滚动块在实时底部被抓取时保持位置。对应 [#425](https://github.com/Kuddev/pebrel/issues/425)。 ([#447](https://github.com/Kuddev/pebrel/pull/447))
+- 新增：WSL 的 Zsh 来宾环境核验完成后，新打开的窗格可上报当前目录和命令边界，供目录相关功能跟随。保留用户原有 Zsh 配置及显式启动选择；核验完成前打开的窗格继续使用原启动环境。 ([#409](https://github.com/Kuddev/pebrel/pull/409))
+- 新增：可编辑 Markdown 文档的阅读预览支持点击公式或图片，打开居中的悬浮编辑草稿，提供公式原位预览、图片缩略图与尺寸、本地图片选择。取消会丢弃草稿，完成后应用到文档并支持撤销、重做；文件仍通过原有保存操作写入磁盘。 ([#649](https://github.com/Kuddev/pebrel/pull/649), [#652](https://github.com/Kuddev/pebrel/pull/652))
+- 新增：终端支持字面文本查找，可搜索当前保留的输出，显示匹配计数并前后跳转，支持大小写匹配。通过 Ctrl+Shift+H 打开，macOS 也可使用 Command+F；搜索输入不会发送到 Shell，也不会改变终端网格尺寸。 ([#650](https://github.com/Kuddev/pebrel/pull/650), [#652](https://github.com/Kuddev/pebrel/pull/652))
+- 新增：可选择已完成的 Shell 命令，搜索其保留输出、跳转到起止位置或复制整段输出；适用的命令结果还提供悬停复制与反馈。按命令限定范围依赖 Shell 集成；复制上限为 8 MiB，输出过期或过大时保留原剪贴板内容。 ([#650](https://github.com/Kuddev/pebrel/pull/650))
+- 新增：Markdown 链接悬停显示 Edit、Open、Copy，并加粗链接下划线。打开和复制保留完整目标；编辑只修改选中的链接，保留标签文字，支持取消与撤销。文件仍单独保存，无编辑权限的文档禁用 Edit。
 
 #### 改进
 
-- 改进：终端渲染颜色解析逻辑解耦至生命周期独立的子模块，保持终端渲染元素符合既有行数预算规范。
-- 改进：设置搜索与外观面板动效平滑过渡，确保配置重置测试与隔离验证通过。
+- 改进：Markdown 行内代码采用圆角底色及水平留白，同时保留原始源码、复制内容、链接和选区位置。 ([#649](https://github.com/Kuddev/pebrel/pull/649))
+- 改进：阅读与源码切换放到右上工具栏竖线前，采用与设置相同的滑动指示器，快速反向切换可连续过渡，并遵循减少动态效果设置；文件菜单集中提供复制路径、复制文件名及适用的本地文件操作。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- 改进：代码块的语言与复制控件在悬停或键盘焦点进入时显示于顶部，不额外占用正文布局空间。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- 改进：两种标签布局都将终端搜索放到命令管理器前；终端查找与命令面板采用更紧凑的控件，并改善留白、搜索范围和匹配反馈的呈现。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- 改进：补齐 2.2.0 文案目录中的 351 条日语翻译，覆盖备份、手机远程、背景、终端效果、SSH 转发及主题管理；后续尚未翻译的条目继续使用既有英文回退。 ([#568](https://github.com/Kuddev/pebrel/pull/568))
+- 改进：焦点环颜色未变化时不再反复触发主题更新，键盘与鼠标操作切换仍能更新正确的焦点样式。 ([#648](https://github.com/Kuddev/pebrel/pull/648))
+
+#### 修复
+
+- 修复：macOS 远端备份向导通过既有系统凭据存储保存 WebDAV 密码和 S3 secret，避免最后一步被仅限 Windows 的分支拒绝；Linux 使用既有 Secret Service 适配器，保留环境变量优先级及存储失败语义。对应 [#561](https://github.com/Kuddev/pebrel/issues/561)。 ([#581](https://github.com/Kuddev/pebrel/pull/581))
+- 修复：保存命令的名称和多行命令输入框在复制、剪切后提供反馈，空选区保持安静并保留撤销能力；不同窗口中的相同通知不会互相吞掉。对应 [#510](https://github.com/Kuddev/pebrel/issues/510)。 ([#584](https://github.com/Kuddev/pebrel/pull/584))
+- 修复：禁用或重映射终端粘贴后，命令对话框输入框仍保留原生粘贴快捷键；恢复默认无需重启即可在已有窗口生效。对应 [#509](https://github.com/Kuddev/pebrel/issues/509)。 ([#534](https://github.com/Kuddev/pebrel/pull/534))
+- 修复：将 Enter、空格或字母等无修饰键的输入、编辑按键绑定为动作前，先确认其会影响正常输入。 ([#350](https://github.com/Kuddev/pebrel/pull/350))
+- 修复：裸 URL 后的中文标点及正文不再被误识别为链接目标的一部分，自定义链接识别表达式保留原行为。 ([#635](https://github.com/Kuddev/pebrel/pull/635))
+- 修复：侧栏 Tab 滚动条悬停时不再出现滑块闪烁，绘制、命中与拖动保持一致的几何规则。 ([#636](https://github.com/Kuddev/pebrel/pull/636))
+- 修复：终端正确显示 SGR 2 淡化文字，使 Claude Code 等工具的思考内容、自动建议与普通输入可区分；反色、调色板及 OSC 颜色保持正确归属，并避免二次变暗。对应 [#617](https://github.com/Kuddev/pebrel/issues/617)。 ([#564](https://github.com/Kuddev/pebrel/pull/564))
+- 修复：带圈数字等溢出的单列字形适配其终端格，避免覆盖相邻文字；私用区图标字形保留原有处理方式。对应 [#570](https://github.com/Kuddev/pebrel/issues/570)。 ([#611](https://github.com/Kuddev/pebrel/pull/611))
+- 修复：Windows MSVC 源码构建为主线程预留 8 MiB 栈空间，修复调试构建打开 Git 面板时报告的栈溢出。对应 [#569](https://github.com/Kuddev/pebrel/issues/569)。 ([#612](https://github.com/Kuddev/pebrel/pull/612))
+- 修复：SSH 连接支持 JumpServer 复合用户名，并在历史记录、认证和原生命令参数中保留字面身份；原生 Unicode 用户名支持仍取决于所安装的 SSH 客户端。 ([#588](https://github.com/Kuddev/pebrel/pull/588))
+- 修复：终端移至其他窗口并关闭原窗口后，等待中的本地 SSH 端口转发操作仍由存活终端处理结果并释放等待状态，后续操作可继续使用。 ([#586](https://github.com/Kuddev/pebrel/pull/586))
+- 修复：远端 Files 跟随各 SSH 窗格上报的目录，目录未变化时保留手动浏览；取消或过期的列表请求释放所属工作，不能覆盖当前窗格的结果。对应 [#557](https://github.com/Kuddev/pebrel/issues/557)。 ([#582](https://github.com/Kuddev/pebrel/pull/582))
+- 修复：SSH 启动器、命令面板和 Quick Jump 搜索包含分组、标签及备注，支持多关键词和 Unicode 大小写处理，保留连接身份、固定顺序及隐藏状态。对应 [#482](https://github.com/Kuddev/pebrel/issues/482)。 ([#525](https://github.com/Kuddev/pebrel/pull/525))
+- 修复：从 WSL UNC 路径启动原生 PowerShell 时使用 Windows 主目录，使 CMD 类子程序得到有效工作目录；普通网络共享和 WSL Shell 保留原目录。 ([#462](https://github.com/Kuddev/pebrel/pull/462))
+- 修复：重复以管理员启动 Windows 终端时遵循配置的窗口复用策略，并保留所选程序、字面参数和工作目录；提权启动与普通窗口保持隔离。 ([#573](https://github.com/Kuddev/pebrel/pull/573))
+- 修复：安装结束启动 Pebrel 时，为本次启动清除继承的 DPI 兼容标记，随后恢复安装器原有环境，避免安装器的兼容设置影响应用缩放。 ([#555](https://github.com/Kuddev/pebrel/pull/555))
+- 修复：在 systemd 247～250（如 Debian 11、Ubuntu 22.04）上新安装中继时选择兼容的服务定义；Android Preview APK 内嵌中继及配套离线中继包均包含此修复。已经记录旧错误定义的服务器仍需先卸载中继再重新安装。 ([#537](https://github.com/Kuddev/pebrel/pull/537))
+- 修复：Markdown 阅读页在指针位于两侧或顶部留白时也能滚动，不再仅对正文区域的滚轮输入响应。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- 修复：长显示公式保持字号并支持横向滚动，不再撑宽页面或挤动周围正文。 ([#652](https://github.com/Kuddev/pebrel/pull/652))
+- 修复：Ctrl 点击终端有边框表格内对齐续行的 HTTP(S) 链接时，拼接同一单元格的完整地址，不夹入留白或相邻列；普通终端自动折行与 OSC 8 链接保留完整目标，搜索人为限额不再生成可点击的 URL 前缀。对应 [#620](https://github.com/Kuddev/pebrel/issues/620)。
+- 修复：Android 直接 SSH 和桌面镜像中的备用屏手势按协商后的鼠标或方向键协议发送，也支持手机独立换行显示。主屏即使启用鼠标追踪仍保留手机独立历史；全屏退出后才到达的排队手势不会滚动 PC 历史。全屏程序内容的变化仍由两端共享。
+- 修复：Linux 静默启动遵循初始窗口可见性；通过客户端标题栏关闭时沿用工作区的会话驻留守卫，普通窗口与快速终端使用已安装的桌面身份。全局快捷键保留 portal 激活令牌，并反馈注册不可用的情况；唤起能力仍取决于 portal 和合成器支持。对应 [#629](https://github.com/Kuddev/pebrel/issues/629)、[#624](https://github.com/Kuddev/pebrel/issues/624)。 ([#642](https://github.com/Kuddev/pebrel/pull/642))
+- 修复：插件清单自行声明权限时，不能调用宿主尚未开放给插件的 Runtime 方法；包检查和 native/Lua 命令执行遵循同一能力边界。 ([#647](https://github.com/Kuddev/pebrel/pull/647))
+- 修复：Markdown 引用式链接在解析和渲染之间保留已解析地址，悬停、打开和复制可取得完整目标，不再得到空 URL。
 
 ### Contributors
 
-| Contributor | Contributions |
-| --- | --- |
-| [<img src="https://github.com/Vitta.png?size=64" width="48" height="48" alt="Vitta" /><br />Vitta](https://github.com/Vitta) | Mac line editing, window geometry, SSH forwarding, terminal badges and UI motion |
+<p>
+  <a href="https://github.com/Aschenbath"><img src="https://avatars.githubusercontent.com/u/184111764?v=4&amp;s=96" width="48" height="48" alt="Aschenbath" title="Aschenbath" /></a>
+  <a href="https://github.com/M1nt-Ch0c0"><img src="https://avatars.githubusercontent.com/u/232783406?v=4&amp;s=96" width="48" height="48" alt="M1nt-Ch0c0" title="M1nt-Ch0c0" /></a>
+  <a href="https://github.com/MomentDerek"><img src="https://avatars.githubusercontent.com/u/40252940?v=4&amp;s=96" width="48" height="48" alt="MomentDerek" title="MomentDerek" /></a>
+  <a href="https://github.com/Sakyvo"><img src="https://avatars.githubusercontent.com/u/169263722?v=4&amp;s=96" width="48" height="48" alt="Sakyvo" title="Sakyvo" /></a>
+  <a href="https://github.com/Tettu0530"><img src="https://avatars.githubusercontent.com/u/89886910?v=4&amp;s=96" width="48" height="48" alt="Tettu0530" title="Tettu0530" /></a>
+  <a href="https://github.com/WilliamWang1721"><img src="https://avatars.githubusercontent.com/u/140129782?v=4&amp;s=96" width="48" height="48" alt="WilliamWang1721" title="WilliamWang1721" /></a>
+  <a href="https://github.com/YinBuLiao"><img src="https://avatars.githubusercontent.com/u/35324248?v=4&amp;s=96" width="48" height="48" alt="YinBuLiao" title="YinBuLiao" /></a>
+  <a href="https://github.com/azzliang6"><img src="https://avatars.githubusercontent.com/u/112920194?v=4&amp;s=96" width="48" height="48" alt="azzliang6" title="azzliang6" /></a>
+  <a href="https://github.com/drchiodo"><img src="https://avatars.githubusercontent.com/u/30090207?v=4&amp;s=96" width="48" height="48" alt="drchiodo" title="drchiodo" /></a>
+</p>
+
+- [@Aschenbath](https://github.com/Aschenbath) — [#525](https://github.com/Kuddev/pebrel/pull/525), [#530](https://github.com/Kuddev/pebrel/pull/530), [#534](https://github.com/Kuddev/pebrel/pull/534)
+- [@azzliang6](https://github.com/azzliang6) — [#537](https://github.com/Kuddev/pebrel/pull/537)
+- [@drchiodo](https://github.com/drchiodo) — [#564](https://github.com/Kuddev/pebrel/pull/564)
+- [@Kuddev](https://github.com/Kuddev) — [#506](https://github.com/Kuddev/pebrel/pull/506), [#528](https://github.com/Kuddev/pebrel/pull/528), [#529](https://github.com/Kuddev/pebrel/pull/529), [#532](https://github.com/Kuddev/pebrel/pull/532), [#573](https://github.com/Kuddev/pebrel/pull/573), [#577](https://github.com/Kuddev/pebrel/pull/577), [#613](https://github.com/Kuddev/pebrel/pull/613), [#635](https://github.com/Kuddev/pebrel/pull/635), [#636](https://github.com/Kuddev/pebrel/pull/636), [#641](https://github.com/Kuddev/pebrel/pull/641), [#642](https://github.com/Kuddev/pebrel/pull/642), [#647](https://github.com/Kuddev/pebrel/pull/647), [#648](https://github.com/Kuddev/pebrel/pull/648), [#649](https://github.com/Kuddev/pebrel/pull/649), [#650](https://github.com/Kuddev/pebrel/pull/650), [#652](https://github.com/Kuddev/pebrel/pull/652), [#657](https://github.com/Kuddev/pebrel/pull/657)
+- [@M1nt-Ch0c0](https://github.com/M1nt-Ch0c0) — [#555](https://github.com/Kuddev/pebrel/pull/555)
+- [@MomentDerek](https://github.com/MomentDerek) — [#409](https://github.com/Kuddev/pebrel/pull/409)
+- [@Sakyvo](https://github.com/Sakyvo) — [#350](https://github.com/Kuddev/pebrel/pull/350)
+- [@Tettu0530](https://github.com/Tettu0530) — [#568](https://github.com/Kuddev/pebrel/pull/568)
+- [@WilliamWang1721](https://github.com/WilliamWang1721) — [#447](https://github.com/Kuddev/pebrel/pull/447), [#462](https://github.com/Kuddev/pebrel/pull/462), [#611](https://github.com/Kuddev/pebrel/pull/611), [#612](https://github.com/Kuddev/pebrel/pull/612)
+- [@YinBuLiao](https://github.com/YinBuLiao) — [#581](https://github.com/Kuddev/pebrel/pull/581), [#582](https://github.com/Kuddev/pebrel/pull/582), [#584](https://github.com/Kuddev/pebrel/pull/584), [#586](https://github.com/Kuddev/pebrel/pull/586), [#588](https://github.com/Kuddev/pebrel/pull/588)
+
+Thank you to the authors of the linked changes and to everyone who reported and verified these issues.
+感谢上述改动的作者，以及报告和核验这些问题的贡献者。
+
+[Full comparison since v2.2.0 / 自 v2.2.0 起的完整提交对比](https://github.com/Kuddev/pebrel/compare/v2.2.0...v2.2.1) also includes build, test and release-maintenance changes. / 同时包含构建、测试与发行维护改动。
 
 ---
 
 **SHA256**
 
-- `Pebrel-v2.2.1-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-android-universal-preview.apk`: `PENDING FINAL BUILD`
-- `Pebrel-v2.2.1-relay-manual.tar.gz`: `PENDING FINAL BUILD`
+- `Pebrel-v2.2.1-linux-x64-preview.AppImage`: `ddfb0737f2129b02ccfa07745c7412d2d872ce37705a30f760fecab1788f35a2`
+- `Pebrel-v2.2.1-linux-x64-preview.deb`: `669c80eb10358f83cece77ffb30cf44267c96fcea3f39b66caf0d5759695fda1`
+- `Pebrel-v2.2.1-linux-x64-preview.tar.gz`: `1d2d611065ffcf2d943acf3b3d58fa690a975f7b474cb8ce8c3205457c3ba2d8`
+- `Pebrel-v2.2.1-macos-arm64-preview.dmg`: `33aa6fd44e3c9184f5d321e8800e378d686ffefcd846f21943c646dfc272bfeb`
+- `Pebrel-v2.2.1-macos-x64-preview.dmg`: `884606ba07eb61884c3f781dbd702b51437a556f174db777e490c8a5a38f70e3`
+- `Pebrel-v2.2.1-windows-x64.zip`: `4b0344cbad616b6b8e108277775d7bb2e349e76106adab6c526825a5cdc2787d`
+- `Pebrel-v2.2.1-windows-x64-setup.exe`: `a9ca01b351de041e573b508d4524a1021da7768c791a438cc0e44316dad61928`
+- `Pebrel-v2.2.1-windows-arm64.zip`: `4cba3026abe7a91fc6558b33323f0ad1da04df5eec31a2f32b8bdcaf72624ce8`
+- `Pebrel-v2.2.1-windows-arm64-setup.exe`: `22f234b0d54bb6de56e54f6b8d99c2cc0d3b940c017f6ee182d21f02b526b6ca`
+- `Pebrel-v2.2.1-android-universal-preview.apk`: `e7961a10bf1558b7f2a25a3a926609240647f935139818edba2a065ad42160ac`
+- `Pebrel-v2.2.1-relay-manual.tar.gz`: `d39104cf1d0c584a9ac6ae2f6f8b8dc50b227c8bf462d7e01e27f0632dda433a`
 
 ## 2.2.0 - 2026-10-08
 
@@ -2197,19 +2392,20 @@ Installation candidate. Packages are built from one recorded source commit; publ
 
 ## 2.1.1 - 2026-10-01
 
-
 ### English
 
 #### Added
 
-- Codex tool-summary emphasis (fork). Add theme-aware heading colors and slim markers for recognized Ran, Added, Explored, and Failed (exit ...) rows, while preserving selection and explicit cell backgrounds. This is a display-only effect and does not change terminal text or task state.
-
 - Added a searchable dropdown for Chinese terminal fonts, with independent font-family and fallback choices from the English terminal font.
 - Added direct entry for terminal and interface font sizes: click the size, type a value, and press Enter or leave the field to apply; Escape cancels.
 
-#### Fixed
+#### Improved
 
-- Codex shortcuts-footer recognition (fork). Recognize live or restored Codex panes when the model footer is followed by a shortcuts row, including nested shells, without mistaking a returned shell prompt for live Codex.
+- Refined settings layout with clearer group headings, consistent control alignment, tighter density options and compact segmented selectors. Ghost and outline buttons retain comfortable click areas, and dropdown triggers and menu items provide hover feedback. The title bar keeps its standard height in both density modes.
+- Made Nord Light the default light theme. Paper is now presented as Warm Sand and Glass Light as Slate Light; existing saved theme names remain compatible. Nord retains solid primary buttons, while other themes use softer primary fills.
+- Simplified backup sections with spacing between headings and content, without heading underlines or enclosing cards.
+
+#### Fixed
 
 - Fixed SSH host form choices on Android not aligning to the right edge. Terminal mode, authentication method, and group selectors now share the form's trailing alignment while labels remain on the left.
 - Fixed settings segmented selectors losing their capsule shape and making the selected option hard to distinguish. An inset thumb follows the current theme's surface and text colors and slides smoothly between choices, including rapid switching. A subtle edge distinguishes selection without internal divider lines. Settings rows keep their normal background on hover, while individual controls retain interaction feedback.
@@ -2218,26 +2414,20 @@ Installation candidate. Packages are built from one recorded source commit; publ
 - Centered the theme name, appearance label and text-color swatches beneath the theme preview.
 - Fixed terminal inline formulas such as `$0$`, `$E$`, and polynomial expressions remaining as source text or consuming neighboring formulas. Mathematical line breaks in dollar-delimited formulas are recognized within bounded scans, while shell variables and ordinary prose remain literal. Addresses [#420](https://github.com/Kuddev/pebrel/issues/420).
 
-#### Improved
-
-- macOS package signing (fork). Release builds use ad-hoc signing; they are not Developer ID signed or Apple notarized.
-
-- Refined settings layout with clearer group headings, consistent control alignment, tighter density options and compact segmented selectors. Ghost and outline buttons retain comfortable click areas, and dropdown triggers and menu items provide hover feedback. The title bar keeps its standard height in both density modes.
-- Made Nord Light the default light theme. Paper is now presented as Warm Sand and Glass Light as Slate Light; existing saved theme names remain compatible. Nord retains solid primary buttons, while other themes use softer primary fills.
-- Simplified backup sections with spacing between headings and content, without heading underlines or enclosing cards.
-
 ### 中文
 
 #### 新增
 
-- Codex 工具摘要强调（fork）。为识别到的 Ran、Added、Explored 和 Failed (exit ...) 摘要行增加随主题适配的标题颜色与细线标记，同时保留选区和显式单元格背景的优先级。仅改变显示，不修改终端文字或任务状态。
-
 - 新增：中文终端字体支持可搜索的下拉列表，字体及回退字体选择与英文终端字体独立保存。
 - 新增：终端与界面字号支持点击数值直接输入，按 Enter 或移开焦点应用，按 Escape 取消。
 
-#### 修复
+#### 改进
 
-- Codex 快捷键页脚识别（fork）。模型页脚之后显示快捷键提示时，仍识别活动或恢复的 Codex 面板，包括嵌套 shell；退出后出现的普通 shell 提示符不会被误认为活动 Codex。
+- 改进：设置页采用更清晰的分组标题与统一控件对齐，收紧密度档位及分段选择器；幽灵按钮和描边按钮保留完整点击区域，下拉触发器及菜单项提供悬停反馈。两档密度均保留标准顶部栏高度。
+- 改进：默认浅色主题改为 Nord Light，Paper 显示为 Warm Sand，Glass Light 显示为 Slate Light，兼容已有配置中的主题名称。Nord 保留实心主按钮，其他主题采用柔和的浅色主按钮。
+- 改进：备份区块通过标题与内容间的留白分组，去除标题下横线及区块外框。
+
+#### 修复
 
 - 修复：Android SSH 主机表单的选项组未靠右对齐的问题，终端模式、认证方式和分组选择器统一对齐表单右侧，标签保持在左侧。
 - 修复：设置页分段选择器丢失胶囊外观且选中项难以辨认的问题。选中滑块与轨道之间保留间距，使用当前主题的表面色和文字色，以轻微边缘区分状态并平滑移动；快速切换也从当前位置衔接，不显示内部直线分隔。设置项整行悬停保持页面底色，具体控件保留操作反馈。
@@ -2245,14 +2435,6 @@ Installation candidate. Packages are built from one recorded source commit; publ
 - 修复：备份存储卡片裁切连接错误，以及密码说明与操作控件挤在同一行的问题。错误详情完整显示，密码说明独立排列在操作行下方。
 - 修复：主题预览下方的名称、明暗标签和文字颜色色块未居中的问题。
 - 修复：终端内 `$0$`、`$E$` 和多项式等行内公式保留为源码或吞并相邻公式的问题。在有界扫描内识别美元定界符中的数学折行，同时保留 Shell 变量及普通正文。对应 [#420](https://github.com/Kuddev/pebrel/issues/420)。
-
-#### 改进
-
-- macOS 打包签名（fork）。发布构建使用 ad-hoc 签名，不具备 Developer ID 签名，也没有经过 Apple 公证。
-
-- 改进：设置页采用更清晰的分组标题与统一控件对齐，收紧密度档位及分段选择器；幽灵按钮和描边按钮保留完整点击区域，下拉触发器及菜单项提供悬停反馈。两档密度均保留标准顶部栏高度。
-- 改进：默认浅色主题改为 Nord Light，Paper 显示为 Warm Sand，Glass Light 显示为 Slate Light，兼容已有配置中的主题名称。Nord 保留实心主按钮，其他主题采用柔和的浅色主按钮。
-- 改进：备份区块通过标题与内容间的留白分组，去除标题下横线及区块外框。
 
 ### Contributors
 
@@ -2264,16 +2446,16 @@ Installation candidate. Packages are built from one recorded source commit; publ
 
 **SHA256**
 
-- `Pebrel-v2.1.1-linux-x64-preview.AppImage`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-linux-x64-preview.deb`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-linux-x64-preview.tar.gz`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-macos-arm64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-macos-x64-preview.dmg`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-windows-x64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-windows-x64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-windows-arm64.zip`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-windows-arm64-setup.exe`: `PENDING FINAL BUILD`
-- `Pebrel-v2.1.1-android-universal-preview.apk`: `PENDING FINAL BUILD`
+- `Pebrel-v2.1.1-linux-x64-preview.AppImage`: `e89bbf69f5c1589fbe95b98c4efbea20e2005616f455ed0fc94485504df6d008`
+- `Pebrel-v2.1.1-linux-x64-preview.deb`: `e9d3cd67b55d230b4d3451b2a437420ed2f03d27690b01f86f5e97d82a568f94`
+- `Pebrel-v2.1.1-linux-x64-preview.tar.gz`: `a14150dc7df431f328ce4c9c42c9a76c9f26d927dfaf98d7aad36fb156a2604a`
+- `Pebrel-v2.1.1-macos-arm64-preview.dmg`: `a6cc829c9fff29fb66a3b8f1004af955caebe107c03d5db656e1f607c21f056e`
+- `Pebrel-v2.1.1-macos-x64-preview.dmg`: `89af0b3cfe32993f397321db9cf8abdfae8a0e2583c040e5082c44dc280dec66`
+- `Pebrel-v2.1.1-windows-x64.zip`: `2e95f1e49dd73668015a568ee6b6f22f7cf7b70101c9e5ec5b12d882fbe0f22d`
+- `Pebrel-v2.1.1-windows-x64-setup.exe`: `473c8bed0593f518f1cf8796f2c8b462f1b01710360a84399e98172ca0294109`
+- `Pebrel-v2.1.1-windows-arm64.zip`: `253fb898b818957fb2308723b70ddc26368817b87e8d2a2d35a038f3fbbdad4a`
+- `Pebrel-v2.1.1-windows-arm64-setup.exe`: `cd9320b76ec89495098adab4f2921b8c6823b1dae1f3300ae93c3061e654402e`
+- `Pebrel-v2.1.1-android-universal-preview.apk`: `91ab48c2655a02fac906f2fd29772d89c6e96d6bc9912da4dc0a439cbed45165`
 
 ## 2.1.0 - 2026-09-30
 
@@ -4606,16 +4788,16 @@ Nebula Terminal 的第一个公开版本。
   **中文：** 一套设计 token 驱动七种明暗主题，覆盖 chrome、prompt 和对话框，并支持持久化与热重载。
 - **Sidebar tabs and splits** — supports tab reordering, drag-to-dock splits, dimmed unfocused panes, zoom, and CJK-aware chrome text.
   **中文：** 支持标签排序、拖拽停靠分屏、非焦点 pane 变暗、pane 缩放和 CJK-aware chrome 文本。
-- **Quick terminal** — provides a global-hotkey Quake-style terminal with slide animation.
-  **中文：** 提供全局快捷键唤起的 Quake 风格终端和滑入动画。
+- **Quick terminal** — opens a sliding terminal with a global shortcut.
+  **中文：** 通过全局快捷键唤出滑入式终端。
 - **In-app settings** — configures themes, backgrounds, opacity, shells, and completion behavior in grouped panels with true clipping.
   **中文：** 应用内设置支持主题、背景、透明度、Shell 和补全行为，并使用真正裁剪的分组面板。
 - **Chrome utilities** — adds the command palette, resize HUD, auto-hiding scrollbar, and visual bell.
   **中文：** 新增命令面板、resize HUD、自动隐藏滚动条和 visual bell。
 - **Inline images** — supports OSC 1337 images with lazy upload and scrollback anchoring.
   **中文：** 支持 OSC 1337 内联图片、延迟上传和滚屏锚定。
-- **Welcome page** — adds a fastfetch-style system introduction for new tabs.
-  **中文：** 新标签页提供 fastfetch 风格的系统欢迎信息。
+- **Welcome page** — can show system information in new tabs.
+  **中文：** 新标签页可显示系统信息。
 
 ### Performance And Correctness / 性能与正确性
 
@@ -4630,8 +4812,8 @@ Nebula Terminal 的第一个公开版本。
 
 ### Shell Experience / Shell 体验
 
-- **Fish-style ghost completions** — suggests commands from persistent JSONL history and filesystem paths, accepted with Right Arrow or Tab.
-  **中文：** 从持久化 JSONL 历史和文件路径提供 fish 风格幽灵补全，可使用右方向键或 Tab 接受。
+- **Inline completions** — suggests commands from saved command history and file paths. Press Right Arrow or Tab to accept a suggestion.
+  **中文：** 根据已保存的命令历史和文件路径提供行内补全。按右方向键或 Tab 接受建议。
 - **Built-in powerline prompt** — provides a themed Git branch and clock prompt for PowerShell and Git Bash without plugins.
   **中文：** 为 PowerShell 和 Git Bash 提供无需插件、包含 Git 分支和时钟的主题化 powerline prompt。
 - **Input quality-of-life fixes** — supports unquoted paths with spaces, safely rewrites bare PowerShell environment assignments, and adds colored, clickable `ls` output.

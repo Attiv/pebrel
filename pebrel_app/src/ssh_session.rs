@@ -3,6 +3,7 @@
 //! 远端 Pane 不创建本地伪终端，但继续使用统一的输入、缩放和关闭消息协议，
 //! 从而让渲染与键盘处理保持传输层无关。
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -35,7 +36,9 @@ mod forward;
 mod integration;
 mod lifecycle;
 mod pane_connection;
+mod pool;
 mod probe;
+mod remote_os;
 mod resume;
 mod route;
 mod sftp;
@@ -43,6 +46,9 @@ pub use forward::{ForwardFailureReason, ForwardWarning};
 pub(crate) use forward::{LocalForward, PortForward, open_local_forward, open_remote_forward};
 pub(crate) use integration::setup_cli as setup_ai_cli;
 pub use pane_connection::PaneConnection;
+#[cfg(test)]
+use pool::PooledSession;
+use pool::{connection_pool, evict_pooled_session};
 use probe::parse_host_port;
 pub(crate) use probe::{ssh_config_probe_args, ssh_config_probe_target};
 pub use resume::{ResumeTarget, TmuxActivity};
@@ -102,6 +108,8 @@ pub trait SshEventHost:
 {
     /// Access is scoped to this pane's live authenticated transport.
     fn ssh_pane_connection(&self, _connection: Option<PaneConnection>) {}
+
+    fn ssh_host_icon(&self, _icon: Option<String>) {}
 
     /// Last positively identified target survives transport loss; only a confirmed shell clears it.
     fn ssh_resume_target(&self, _target: Option<ResumeTarget>) {}
@@ -209,14 +217,14 @@ fn authentication_plan(
     use crate::ssh_profiles::SshAuthMode;
 
     let key_methods = |with_agent| {
-        let mut seen = Vec::<String>::new();
+        let mut seen = Vec::<std::ffi::OsString>::new();
         let mut methods = Vec::new();
         for (index, paths) in [explicit_keys, resolved_keys].into_iter().enumerate() {
             if with_agent && index == 1 {
                 methods.push(AuthMethod::Agent);
             }
             for path in paths {
-                let normalized = path.to_string_lossy().to_lowercase();
+                let normalized = crate::ssh_profiles::key_path_identity(path);
                 if !seen.contains(&normalized) {
                     seen.push(normalized);
                     methods.push(AuthMethod::PrivateKey(path.clone()));
@@ -261,6 +269,7 @@ pub struct SshDestination {
     proxy_jump: Option<String>,
     remote_forwards: Vec<RemoteForwardSpec>,
     exit_on_forward_failure: bool,
+    proxy_command: Option<config::ProxyCommand>,
 }
 
 impl SshDestination {
@@ -289,6 +298,7 @@ impl SshDestination {
             proxy_jump: None,
             remote_forwards: Vec::new(),
             exit_on_forward_failure: false,
+            proxy_command: None,
         })
     }
 
@@ -325,11 +335,9 @@ impl SshDestination {
         // Profile 与凭据的稳定身份。
         let output = ssh_config_output(&original);
         if let Ok(output) = output {
-            if output.status.success() {
-                let text = String::from_utf8_lossy(&output.stdout);
-                if let Some(destination) = parse_resolved_config(&original, &text) {
-                    return Ok(destination);
-                }
+            let text = String::from_utf8_lossy(&output);
+            if let Some(destination) = parse_resolved_config(&original, &text) {
+                return Ok(destination);
             }
         }
 
@@ -359,6 +367,7 @@ impl SshDestination {
             proxy_jump: None,
             remote_forwards: Vec::new(),
             exit_on_forward_failure: false,
+            proxy_command: None,
         })
     }
 
@@ -384,8 +393,8 @@ fn find_ssh() -> PathBuf {
 /// SFTP used to run this probe on every directory change, which made the black
 /// flash particularly visible. Other platforms keep the ordinary process
 /// flags.
-fn ssh_config_output(target: &str) -> io::Result<std::process::Output> {
-    ssh_config_command(target, crate::ssh::ssh_config_path().as_deref()).output()
+fn ssh_config_output(target: &str) -> io::Result<Vec<u8>> {
+    config::read_probe(ssh_config_command(target, crate::ssh::ssh_config_path().as_deref()))
 }
 
 fn ssh_config_command(target: &str, config: Option<&Path>) -> Command {
@@ -555,36 +564,6 @@ pub(crate) fn runtime() -> io::Result<&'static tokio::runtime::Runtime> {
     }
 }
 
-struct PooledSession {
-    session: SharedSession,
-    remote_forward_routes: RemoteForwardRoutes,
-    remote_forward_owners: RemoteForwardOwners,
-    destination: String,
-    id: u64,
-}
-
-impl PooledSession {
-    fn new(
-        session: SharedSession,
-        remote_forward_routes: RemoteForwardRoutes,
-        destination: String,
-    ) -> Self {
-        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-        Self {
-            session,
-            remote_forward_routes,
-            remote_forward_owners: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
-            destination,
-            id: NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-        }
-    }
-}
-
-fn connection_pool() -> &'static tokio::sync::Mutex<HashMap<String, PooledSession>> {
-    static POOL: OnceLock<tokio::sync::Mutex<HashMap<String, PooledSession>>> = OnceLock::new();
-    POOL.get_or_init(|| tokio::sync::Mutex::new(HashMap::new()))
-}
-
 /// 启动 SSH Pane。地址解析和认证在共享 Runtime 中执行，避免阻塞窗口线程。
 pub fn spawn_session<H: SshEventHost>(
     destination: String,
@@ -648,31 +627,13 @@ fn initial_remote_cd_command(path: Option<&str>) -> Option<Vec<u8>> {
     Some(format!("cd '{quoted}'\r").into_bytes())
 }
 
-async fn evict_pooled_session(key: &str, session: &SharedSession) -> bool {
-    let mut pool = connection_pool().lock().await;
-    let matches = pool.get(key).is_some_and(|pooled| Arc::ptr_eq(&pooled.session, session));
-    if matches {
-        pool.remove(key);
-    }
-    matches
-}
-
 async fn authenticated_session<H: SshEventHost>(
     destination: &SshDestination,
     profile: &crate::ssh_profiles::SshProfileAuth,
     progress: Option<&H>,
 ) -> Result<SharedSession, SessionError> {
-    Ok(authenticated_session_at(destination, profile, progress, 0).await?.session)
-}
-
-async fn authenticated_session_at<H: SshEventHost>(
-    destination: &SshDestination,
-    profile: &crate::ssh_profiles::SshProfileAuth,
-    progress: Option<&H>,
-    depth: u8,
-) -> Result<AcquiredSession, SessionError> {
-    let route = resolve_connection_route(destination, profile, depth, None).await?;
-    authenticated_route(&route, progress, false, true).await
+    let route = resolve_connection_route(destination, profile, 0, None).await?;
+    Ok(authenticated_route(&route, progress, false, true).await?.session)
 }
 
 async fn resolve_connection_route(
@@ -717,32 +678,23 @@ async fn authenticated_route<H: SshEventHost>(
     allow_host_key_prompt: bool,
 ) -> Result<AcquiredSession, SessionError> {
     let key = route.pool_key();
-    let existing = if unattended {
-        None
-    } else {
-        connection_pool().lock().await.get(&key).map(|entry| {
-            (
-                entry.session.clone(),
-                entry.remote_forward_routes.clone(),
-                entry.remote_forward_owners.clone(),
-            )
-        })
-    };
-    if let Some((existing, remote_forward_routes, remote_forward_owners)) = existing {
-        if !existing.is_closed() {
-            info!("复用已认证 SSH 连接: {key}");
-            return Ok(AcquiredSession {
-                key,
-                session: existing,
-                remote_forward_routes,
-                remote_forward_owners,
-                reused: true,
-                jump_sessions: Vec::new(),
-            });
-        }
-        evict_pooled_session(&key, &existing).await;
+    if !unattended && let Some(cached) = pool::cached(&key).await {
+        return Ok(cached);
     }
+    let fresh = fresh_route(route, progress, unattended, allow_host_key_prompt, key).await?;
+    if !unattended && let Some(cached) = pool::publish(&fresh, &route.destination.original).await {
+        return Ok(cached);
+    }
+    Ok(fresh)
+}
 
+async fn fresh_route<H: SshEventHost>(
+    route: &ResolvedRoute,
+    progress: Option<&H>,
+    unattended: bool,
+    allow_host_key_prompt: bool,
+    key: String,
+) -> Result<AcquiredSession, SessionError> {
     // Same budget as the managed OpenSSH launch. 15 s × 3 ended idle panes
     // after one minute of server silence that OpenSSH survives (#816).
     let config = Arc::new(client::Config {
@@ -769,55 +721,12 @@ async fn authenticated_route<H: SshEventHost>(
         authenticate(&mut transport.session, &route.destination, &route.profile).await?;
     }
 
-    let session = Arc::new(transport.session);
     let remote_forward_routes = transport.remote_forward_routes;
-    if unattended {
-        return Ok(AcquiredSession {
-            key,
-            session,
-            remote_forward_routes,
-            remote_forward_owners: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
-            reused: false,
-            jump_sessions: transport.jump_sessions,
-        });
-    }
-    let mut pool = connection_pool().lock().await;
-    if let Some((existing, existing_routes, existing_owners)) = pool.get(&key).map(|entry| {
-        (
-            entry.session.clone(),
-            entry.remote_forward_routes.clone(),
-            entry.remote_forward_owners.clone(),
-        )
-    }) {
-        if !existing.is_closed() {
-            return Ok(AcquiredSession {
-                key,
-                session: existing,
-                remote_forward_routes: existing_routes,
-                remote_forward_owners: existing_owners,
-                reused: true,
-                jump_sessions: Vec::new(),
-            });
-        }
-    }
-    pool.insert(
-        key.clone(),
-        PooledSession::new(
-            session.clone(),
-            remote_forward_routes.clone(),
-            route.destination.original.clone(),
-        ),
-    );
-    let remote_forward_owners = pool
-        .get(&key)
-        .expect("newly inserted SSH pool entry must exist")
-        .remote_forward_owners
-        .clone();
     Ok(AcquiredSession {
         key,
-        session,
+        session: Arc::new(transport.session),
         remote_forward_routes,
-        remote_forward_owners,
+        remote_forward_owners: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
         reused: false,
         jump_sessions: transport.jump_sessions,
     })
@@ -904,10 +813,18 @@ async fn open_transport(
             .map_err(|err| format!("自定义代理命令启动失败: {err}"))?;
             handshake.connect(client::connect_stream(config, stream, handler)).await?
         },
+        RouteTransport::ConfigCommand(command) => {
+            let stream = lifecycle::network(
+                "SSH ProxyCommand",
+                crate::ssh_proxy::connect_prepared_command(command),
+            )
+            .await?;
+            handshake.connect(client::connect_stream(config, stream, handler)).await?
+        },
         RouteTransport::Direct => {
             let stream = lifecycle::network(
                 "TCP connection",
-                tokio::net::TcpStream::connect((destination.host.as_str(), destination.port)),
+                crate::platform::tcp::connect(&destination.host, destination.port),
             )
             .await?;
             stream.set_nodelay(true)?;

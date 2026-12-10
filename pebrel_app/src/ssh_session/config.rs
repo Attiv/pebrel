@@ -5,6 +5,11 @@ use super::probe::parse_host_port_optional;
 use super::{RemoteForwardSpec, SshDestination, default_identity_files, expand_home};
 use std::io;
 
+mod proxy_command;
+pub(super) use proxy_command::ProxyCommand;
+mod probe;
+pub(super) use probe::read as read_probe;
+
 pub(super) fn resolve_from_ssh_config(original: &str) -> io::Result<Option<SshDestination>> {
     match crate::ssh::read_ssh_config() {
         Ok(text) => resolve_from_ssh_config_text(original, &text),
@@ -99,7 +104,10 @@ pub(super) fn resolve_from_ssh_config_text(
                     .ok_or_else(|| invalid("invalid ExitOnForwardFailure; expected yes or no"))?;
                 exit_on_forward_failure.get_or_insert(parsed);
             },
-            "proxycommand" if value.eq_ignore_ascii_case("none") => {},
+            "proxycommand" if value.eq_ignore_ascii_case("none") => {
+                // ProxyCommand and ProxyJump share the same first-match slot.
+                proxy_jump.get_or_insert_with(|| value.clone());
+            },
             _ => return Err(invalid(format!("{keyword} requires the system SSH client"))),
         }
     }
@@ -128,6 +136,7 @@ pub(super) fn resolve_from_ssh_config_text(
         proxy_jump: proxy_jump.filter(|jump| !jump.eq_ignore_ascii_case("none")),
         remote_forwards,
         exit_on_forward_failure: exit_on_forward_failure.unwrap_or(false),
+        proxy_command: None,
     }))
 }
 
@@ -181,9 +190,22 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
     let mut port = None;
     let mut identity_files = Vec::new();
     let mut proxy_jump = None;
+    let mut proxy_command = None;
     let mut remote_forwards = Vec::new();
     let mut exit_on_forward_failure = None;
     for line in text.lines() {
+        if let Some((key, command)) = line.trim_start().split_once(char::is_whitespace)
+            && key.eq_ignore_ascii_case("proxycommand")
+        {
+            let command = command.trim();
+            if !command.is_empty() && !command.eq_ignore_ascii_case("none") {
+                let address = original.strip_prefix("ssh://").unwrap_or(original);
+                let host = address.rsplit_once('@').map_or(address, |(_, host)| host);
+                let (original_host, _) = parse_host_port_optional(host).ok()?;
+                proxy_command = Some(ProxyCommand::new(command, &original_host));
+            }
+            continue;
+        }
         let tokens = crate::ssh::ssh_config_tokens(line);
         let Some(key) = tokens.first() else { continue };
         let value = tokens[1..].join(" ");
@@ -220,6 +242,7 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
         proxy_jump,
         remote_forwards,
         exit_on_forward_failure: exit_on_forward_failure.unwrap_or(false),
+        proxy_command,
     })
 }
 

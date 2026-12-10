@@ -45,6 +45,13 @@ pub(super) fn automatic_command_views(cx: &mut gpui::App) -> Arc<AtomicBool> {
     current
 }
 
+pub(super) enum SshPresentation {
+    Stage(crate::ssh_session::SshStage),
+    HostIcon(Option<String>),
+    /// 本地端口转发的失败提示；不参与阶段状态机。
+    ForwardWarning(crate::ssh_session::ForwardWarning),
+}
+
 /// 把 PTY/SSH 线程发出的终端事件转投到 GPUI 前台的异步通道。本地与 SSH
 /// 会话共用同一形状：`stages` 只有 SSH 业务层会写（连接阶段横幅的数据
 /// 源），本地会话的这条通道保持沉默——统一类型让 `Term<EventProxy>` 在
@@ -52,7 +59,7 @@ pub(super) fn automatic_command_views(cx: &mut gpui::App) -> Arc<AtomicBool> {
 #[derive(Clone)]
 pub struct EventProxy {
     events: super::event_mailbox::EventSender,
-    stages: UnboundedSender<crate::ssh_session::SshEvent>,
+    stages: UnboundedSender<SshPresentation>,
     remote_connection: Arc<std::sync::Mutex<Option<crate::ssh_session::PaneConnection>>>,
     resume_target: Arc<std::sync::Mutex<Option<crate::ssh_session::ResumeTarget>>>,
     probed_cwd: Arc<std::sync::Mutex<Option<String>>>,
@@ -64,8 +71,7 @@ pub struct EventProxy {
 impl EventProxy {
     fn channel(
         automatic_command_views: Arc<AtomicBool>,
-    ) -> (Self, super::event_mailbox::EventReceiver, UnboundedReceiver<crate::ssh_session::SshEvent>)
-    {
+    ) -> (Self, super::event_mailbox::EventReceiver, UnboundedReceiver<SshPresentation>) {
         let (events, receiver) = super::event_mailbox::channel();
         let (stages, stage_receiver) = unbounded();
         let proxy = Self {
@@ -120,7 +126,7 @@ impl crate::ssh_session::SshEventHost for EventProxy {
         }
     }
     fn ssh_forward_warning(&self, warning: crate::ssh_session::ForwardWarning) {
-        let _ = self.stages.unbounded_send(crate::ssh_session::SshEvent::ForwardWarning(warning));
+        let _ = self.stages.unbounded_send(SshPresentation::ForwardWarning(warning));
     }
     fn ssh_tmux_activity(&self, activity: Option<crate::ssh_session::TmuxActivity>) {
         if let Ok(mut current) = self.tmux_activity.lock() {
@@ -137,7 +143,11 @@ impl crate::ssh_session::SshEventHost for EventProxy {
         }
     }
     fn ssh_stage(&self, stage: crate::ssh_session::SshStage) {
-        let _ = self.stages.unbounded_send(crate::ssh_session::SshEvent::Stage(stage));
+        let _ = self.stages.unbounded_send(SshPresentation::Stage(stage));
+    }
+
+    fn ssh_host_icon(&self, icon: Option<String>) {
+        let _ = self.stages.unbounded_send(SshPresentation::HostIcon(icon));
     }
 }
 
@@ -237,11 +247,8 @@ pub(super) fn test_session_with_command_views(
 
 /// 一次会话 spawn 的完整出口：会话句柄 + 终端事件流 + SSH 阶段流
 /// （本地会话的阶段流永远安静，接收端可以直接丢弃）。
-pub type SpawnedSession = (
-    TerminalSession,
-    super::event_mailbox::EventReceiver,
-    UnboundedReceiver<crate::ssh_session::SshEvent>,
-);
+pub type SpawnedSession =
+    (TerminalSession, super::event_mailbox::EventReceiver, UnboundedReceiver<SshPresentation>);
 
 /// 启动一个本地 shell 会话。尺寸随后由首帧 prepaint 按真实布局重设；
 /// `term_config` 携带运行时设置（默认光标形状/闪烁等）。
