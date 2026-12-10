@@ -221,6 +221,12 @@ discover candidates from the current environment without matching prior commands
   then open the saved entry.
 - Local OSC 8 file links keep working when their identifier is corrupted by a UTF-8
   `0x9C` collision, and retain their explicit identity across hard wraps.
+- A dropped SSH connection can be reconnected with R, with an input method's committed
+  `r`, or with the Reconnect button in the disconnect notice; the button works whichever
+  keyboard source is active.
+- Reconnecting an SSH pane returns to the directory its shell was in before the drop, as
+  long as that directory still exists; this also works on servers whose shell does not
+  report its directory.
 
 <p align="center">
   <img src="docs/screenshots/ssh.gif" alt="Native SSH session" width="1040" />

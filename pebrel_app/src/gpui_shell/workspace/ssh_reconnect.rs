@@ -24,7 +24,13 @@ impl NebulaWorkspace {
             }
             (
                 (view.grid_cols() as u16, view.grid_rows() as u16),
-                (!view.cwd.is_empty()).then(|| view.cwd.clone()),
+                // The shell's own report wins; a read-only probe covers servers
+                // whose shell never reports a directory.
+                view.remote_cwd().or_else(|| {
+                    view.session
+                        .as_ref()
+                        .and_then(|session| session.probed_cwd.lock().ok()?.clone())
+                }),
                 view.session
                     .as_ref()
                     .and_then(|session| session.resume_target.lock().ok()?.clone()),

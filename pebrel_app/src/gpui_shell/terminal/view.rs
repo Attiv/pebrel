@@ -1713,6 +1713,13 @@ impl gpui::EntityInputHandler for TerminalView {
         if self.answer_reader.is_some() || !self.focus_handle.is_focused(window) {
             return;
         }
+        // An input method that owns printable keys commits `r` here instead of
+        // sending a key press; a disconnected pane must still reconnect from it.
+        if self.handle_ssh_reconnect_text(text, cx) {
+            self.marked_text = None;
+            cx.notify();
+            return;
+        }
         let had_marked_text = self.marked_text.take().is_some();
         self.prepare_terminal_input(cx);
         if !text.is_empty() && self.accepts_input() {

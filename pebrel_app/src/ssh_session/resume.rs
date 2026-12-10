@@ -194,6 +194,28 @@ async fn query(session: &SharedSession, command: &str) -> Option<String> {
     .flatten()
 }
 
+/// Read-only working directory of one process. Linux exposes it directly;
+/// macOS and BSD need `lsof`. Nothing is installed, started or written.
+fn cwd_command(pid: u32) -> String {
+    format!(
+        "if [ -e /proc/{pid}/cwd ]; then readlink /proc/{pid}/cwd; \
+         elif command -v lsof >/dev/null 2>&1; then \
+         lsof -a -p {pid} -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1; fi"
+    )
+}
+
+/// Only one absolute path counts. Anything else — an error line, several
+/// answers, a relative or control-character value — keeps the last known one.
+fn parse_cwd(output: &str) -> Option<String> {
+    let path = output.trim();
+    valid_path(path).then(|| path.to_owned())
+}
+
+async fn pane_cwd(session: &SharedSession, identity: &PtyIdentity) -> Option<String> {
+    let output = query(session, &posix(&cwd_command(identity.pid))).await?;
+    parse_cwd(&output)
+}
+
 async fn client_at(
     session: &SharedSession,
     identity: &PtyIdentity,
@@ -261,6 +283,7 @@ pub(super) async fn monitor<H: SshEventHost>(
             && let Ok(Some(foreground)) =
                 tokio::time::timeout(BUDGET, checkpoint(session, &identity, &endpoint)).await
         {
+            let plain_shell = matches!(foreground, Foreground::Shell);
             events.ssh_multiplexer_client(matches!(foreground, Foreground::Client(_)));
             // An unreachable server keeps the last positively identified target.
             let target = match foreground {
@@ -282,6 +305,11 @@ pub(super) async fn monitor<H: SshEventHost>(
                     },
                     _ => events.ssh_tmux_activity(None),
                 }
+            }
+            // Only a shell owns the directory the user sees; an attached
+            // multiplexer keeps its own pane state and is re-attached instead.
+            if plain_shell && let Some(path) = pane_cwd(session, &identity).await {
+                events.ssh_remote_cwd(Some(path));
             }
         }
         tokio::time::sleep(POLL).await;

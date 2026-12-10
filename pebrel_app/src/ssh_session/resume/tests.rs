@@ -85,6 +85,20 @@ fn endpoint_metadata_is_bounded_validated_and_literal() {
     );
 }
 
+#[test]
+fn the_cwd_probe_reads_one_absolute_path_and_rejects_everything_else() {
+    let command = cwd_command(42);
+    assert!(command.contains("/proc/42/cwd"), "{command}");
+    assert!(command.contains("lsof -a -p 42 -d cwd -Fn"), "{command}");
+    assert_eq!(parse_cwd("/srv/app\n"), Some("/srv/app".to_owned()));
+    assert_eq!(parse_cwd("  /srv/Team's \"app\"  \n"), Some("/srv/Team's \"app\"".to_owned()));
+    for output in
+        ["", "\n", "relative\n", "/srv/a\n/srv/b\n", "/srv/\u{1b}app", "lsof: no such process\n"]
+    {
+        assert_eq!(parse_cwd(output), None, "{output:?}");
+    }
+}
+
 // These run the generated startup and probe scripts through a real POSIX sh.
 #[cfg(unix)]
 mod startup;

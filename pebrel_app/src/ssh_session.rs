@@ -106,6 +106,10 @@ pub trait SshEventHost:
     /// Last positively identified target survives transport loss; only a confirmed shell clears it.
     fn ssh_resume_target(&self, _target: Option<ResumeTarget>) {}
 
+    /// The pane shell's own working directory, read on an exec channel. It is a
+    /// reconnect fact only; nothing is written into the interactive shell.
+    fn ssh_remote_cwd(&self, _cwd: Option<String>) {}
+
     /// Optional configured forwarding failures are independent of progress.
     fn ssh_forward_warning(&self, _warning: ForwardWarning) {}
 

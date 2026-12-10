@@ -41,8 +41,14 @@ impl TerminalView {
     ) -> bool {
         let key = &event.keystroke;
         let mods = &key.modifiers;
+        // A third-party input method can report the physical key through
+        // `key_char` while `key` stays empty or names a different character;
+        // both describe the same plain R press.
+        let reconnect = key.key.eq_ignore_ascii_case("r")
+            || key.key_char.as_deref().is_some_and(|character| character.eq_ignore_ascii_case("r"));
+        let close = key.key == "enter";
         if !self.ssh_disconnected()
-            || !(key.key.eq_ignore_ascii_case("r") || key.key == "enter")
+            || !(reconnect || close)
             || mods.control
             || mods.alt
             || mods.platform
@@ -51,7 +57,7 @@ impl TerminalView {
             return false;
         }
         if !event.is_held {
-            if key.key == "enter" {
+            if close {
                 cx.emit(TerminalViewEvent::RequestClose);
             } else {
                 let destination =
@@ -59,6 +65,19 @@ impl TerminalView {
                 self.retry_ssh(&destination, cx);
             }
         }
+        true
+    }
+
+    /// An input method that owns printable keys delivers `r` as a text commit
+    /// instead of a key press, so the same local action has to exist on that
+    /// path. Only a bare single `r` counts: longer or composed text stays
+    /// terminal input, and a disconnected pane writes nothing anyway.
+    pub(super) fn handle_ssh_reconnect_text(&mut self, text: &str, cx: &mut Context<Self>) -> bool {
+        if !self.ssh_disconnected() || !text.eq_ignore_ascii_case("r") {
+            return false;
+        }
+        let destination = self.ssh_destination.clone().expect("disconnected SSH destination");
+        self.retry_ssh(&destination, cx);
         true
     }
 
@@ -73,6 +92,22 @@ impl TerminalView {
         } else {
             Message::TerminalSshSessionStopped
         };
+        // The button is the input-method-independent reconnect: it does not
+        // depend on which keyboard source owns the R key.
+        let retry_target = cx.entity().downgrade();
+        let retry = crate::gpui_shell::widgets::NebulaButton::new("ssh-disconnected-retry")
+            .label(lang.text(Message::TerminalSshReconnect))
+            .primary()
+            .disabled(self.ssh_retry_pending)
+            .on_click(move |_, _, cx| {
+                if let Some(view) = retry_target.upgrade() {
+                    view.update(cx, |this, cx| {
+                        if let Some(destination) = this.ssh_destination.clone() {
+                            this.retry_ssh(&destination, cx);
+                        }
+                    });
+                }
+            });
 
         v_flex()
             .id("ssh-disconnected")
@@ -112,6 +147,7 @@ impl TerminalView {
                     .debug_selector(|| "ssh-disconnected-keys".into())
                     .child(lang.text(Message::TerminalSshSessionKeys)),
             )
+            .child(h_flex().w_full().gap(px(8.0)).child(retry))
             .into_any_element()
     }
 }

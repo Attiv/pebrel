@@ -55,6 +55,7 @@ pub struct EventProxy {
     stages: UnboundedSender<crate::ssh_session::SshEvent>,
     remote_connection: Arc<std::sync::Mutex<Option<crate::ssh_session::PaneConnection>>>,
     resume_target: Arc<std::sync::Mutex<Option<crate::ssh_session::ResumeTarget>>>,
+    probed_cwd: Arc<std::sync::Mutex<Option<String>>>,
     tmux_activity: Arc<std::sync::Mutex<Option<crate::ssh_session::TmuxActivity>>>,
     multiplexer_client: Arc<AtomicBool>,
     automatic_command_views: Arc<AtomicBool>,
@@ -72,6 +73,7 @@ impl EventProxy {
             stages,
             remote_connection: Default::default(),
             resume_target: Default::default(),
+            probed_cwd: Default::default(),
             tmux_activity: Default::default(),
             multiplexer_client: Default::default(),
             automatic_command_views,
@@ -110,6 +112,11 @@ impl crate::ssh_session::SshEventHost for EventProxy {
                 self.ssh_tmux_activity(None);
             }
             *current = target;
+        }
+    }
+    fn ssh_remote_cwd(&self, cwd: Option<String>) {
+        if let Ok(mut current) = self.probed_cwd.lock() {
+            *current = cwd;
         }
     }
     fn ssh_forward_warning(&self, warning: crate::ssh_session::ForwardWarning) {
@@ -164,6 +171,9 @@ pub struct TerminalSession {
     pub shell_pid: u32,
     pub(super) remote_connection: Arc<std::sync::Mutex<Option<crate::ssh_session::PaneConnection>>>,
     pub(crate) resume_target: Arc<std::sync::Mutex<Option<crate::ssh_session::ResumeTarget>>>,
+    /// The pane shell's own working directory observed on an exec channel. It is
+    /// the reconnect fallback when the remote shell never reports a directory.
+    pub(crate) probed_cwd: Arc<std::sync::Mutex<Option<String>>>,
     pub(super) tmux_activity: Arc<std::sync::Mutex<Option<crate::ssh_session::TmuxActivity>>>,
     /// The SSH PTY is owned by a terminal multiplexer client (remote process evidence).
     pub(super) multiplexer_client: Arc<AtomicBool>,
@@ -214,6 +224,7 @@ pub(super) fn test_session_with_command_views(
             shell_pid: 0,
             remote_connection: proxy.remote_connection.clone(),
             resume_target: proxy.resume_target.clone(),
+            probed_cwd: proxy.probed_cwd.clone(),
             tmux_activity: proxy.tmux_activity.clone(),
             multiplexer_client: proxy.multiplexer_client.clone(),
             automatic_command_views,
@@ -342,6 +353,7 @@ pub fn spawn(
             shell_pid,
             remote_connection,
             resume_target: Default::default(),
+            probed_cwd: Default::default(),
             tmux_activity: Default::default(),
             multiplexer_client: Default::default(),
             automatic_command_views,
@@ -378,6 +390,7 @@ pub fn spawn_serial(
             shell_pid: 0,
             remote_connection,
             resume_target: Default::default(),
+            probed_cwd: Default::default(),
             tmux_activity: Default::default(),
             multiplexer_client: Default::default(),
             automatic_command_views,
@@ -410,6 +423,7 @@ pub fn spawn_ssh(
     let remote_connection = proxy.remote_connection.clone();
     *proxy.resume_target.lock().unwrap() = resume_target.clone();
     let resume_state = proxy.resume_target.clone();
+    let probed_cwd = proxy.probed_cwd.clone();
     let tmux_activity = proxy.tmux_activity.clone();
     let multiplexer_client = proxy.multiplexer_client.clone();
     let sender = crate::ssh_session::spawn_session_resuming(
@@ -429,6 +443,7 @@ pub fn spawn_ssh(
             shell_pid: 0,
             remote_connection,
             resume_target: resume_state,
+            probed_cwd,
             tmux_activity,
             multiplexer_client,
             automatic_command_views,

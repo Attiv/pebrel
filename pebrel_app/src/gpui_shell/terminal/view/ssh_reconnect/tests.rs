@@ -102,27 +102,86 @@ fn reconnect_key_is_local_only_after_disconnect_and_never_repeats(cx: &mut TestA
     fail(&view, &mut window);
     assert!(window.debug_bounds("ssh-disconnected").is_some());
     window.simulate_keystrokes("ctrl-r alt-r x");
-    // IME commits and pasted text are not reconnect shortcuts.
+    assert!(events.borrow().is_empty());
+    assert!(input(&receiver).is_empty());
+    // Composed text and longer commits stay terminal input.
+    window.update(|window, cx| {
+        view.update(cx, |view, cx| {
+            view.replace_and_mark_text_in_range(None, "rr", None, window, cx);
+            view.replace_text_in_range(None, "rr", window, cx);
+            view.replace_text_in_range(None, "r ", window, cx);
+            view.replace_text_in_range(None, "", window, cx);
+            assert!(view.marked_text.is_none());
+        });
+    });
+    assert!(events.borrow().is_empty());
+    assert!(input(&receiver).is_empty());
+    // A single committed `r` from an input method reaches the same local action.
     window.update(|window, cx| {
         view.update(cx, |view, cx| {
             view.replace_text_in_range(None, "r", window, cx);
-            view.replace_and_mark_text_in_range(None, "r", None, window, cx);
+        });
+    });
+    assert_eq!(*events.borrow(), ["fixture@example.invalid"]);
+    assert!(input(&receiver).is_empty());
+    window.simulate_keystrokes("shift-r r r");
+    assert_eq!(*events.borrow(), ["fixture@example.invalid"]);
+    assert!(input(&receiver).is_empty());
+}
+
+#[gpui::test]
+fn a_key_reported_only_through_key_char_still_reconnects(cx: &mut TestAppContext) {
+    let (view, mut window, receiver) = open(cx);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let _subscription = window.update(|_, cx| {
+        let events = events.clone();
+        cx.subscribe(&view, move |_, event, _| match event {
+            TerminalViewEvent::RetrySsh(destination) => {
+                events.borrow_mut().push(destination.clone())
+            },
+            _ => {},
+        })
+    });
+    fail(&view, &mut window);
+    window.update(|window, cx| {
+        view.update(cx, |view, cx| {
             view.on_key_down(
                 &KeyDownEvent {
-                    keystroke: gpui::Keystroke::parse("r").unwrap(),
+                    keystroke: gpui::Keystroke {
+                        modifiers: Modifiers::default(),
+                        key: String::new(),
+                        key_char: Some("r".to_owned()),
+                    },
                     is_held: false,
                     prefer_character_input: false,
                 },
                 window,
                 cx,
             );
-            view.replace_text_in_range(None, "r", window, cx);
-            assert!(view.marked_text.is_none());
         });
     });
-    assert!(events.borrow().is_empty());
+    assert_eq!(*events.borrow(), ["fixture@example.invalid"]);
     assert!(input(&receiver).is_empty());
-    window.simulate_keystrokes("shift-r r r");
+}
+
+#[gpui::test]
+fn the_disconnect_notice_button_reconnects_without_a_keyboard_source(cx: &mut TestAppContext) {
+    let (view, mut window, receiver) = open(cx);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let _subscription = window.update(|_, cx| {
+        let events = events.clone();
+        cx.subscribe(&view, move |_, event, _| match event {
+            TerminalViewEvent::RetrySsh(destination) => {
+                events.borrow_mut().push(destination.clone())
+            },
+            _ => {},
+        })
+    });
+    fail(&view, &mut window);
+    let button = window.debug_bounds("nebula-btn-ssh-disconnected-retry").expect("retry button");
+    assert!(button.size.width > px(0.0) && button.size.height > px(0.0));
+    window.simulate_click(button.center(), Modifiers::default());
+    draw(&mut window);
     assert_eq!(*events.borrow(), ["fixture@example.invalid"]);
     assert!(input(&receiver).is_empty());
 }
@@ -170,7 +229,11 @@ fn disconnected_text_keeps_history_layout_and_keyboard_actions_available(cx: &mu
         window.simulate_resize(gpui::size(px(width), px(500.0)));
         draw(&mut window);
         let banner = window.debug_bounds("ssh-disconnected").unwrap();
-        for selector in ["ssh-disconnected-status", "ssh-disconnected-keys"] {
+        for selector in [
+            "ssh-disconnected-status",
+            "ssh-disconnected-keys",
+            "nebula-btn-ssh-disconnected-retry",
+        ] {
             let bounds = window.debug_bounds(selector).unwrap();
             assert!(bounds.size.height > px(0.0));
             assert!(
@@ -181,7 +244,6 @@ fn disconnected_text_keeps_history_layout_and_keyboard_actions_available(cx: &mu
                 "{selector}: {bounds:?} outside {banner:?} at width {width}"
             );
         }
-        assert!(window.debug_bounds("ssh-disconnected-retry").is_none());
         assert!(window.debug_bounds("ssh-disconnected-close").is_none());
     }
     window.simulate_keystrokes("r r");

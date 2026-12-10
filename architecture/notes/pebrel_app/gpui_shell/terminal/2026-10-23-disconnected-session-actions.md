@@ -1,5 +1,7 @@
 # Keep disconnected SSH output readable
 
+Superseded by [reconnect input surface](2026-12-10-disconnected-reconnect-input-surface.md) for the input-surface decision.
+
 ## Status
 
 Proposed for review.
