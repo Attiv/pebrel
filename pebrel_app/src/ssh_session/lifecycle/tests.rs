@@ -1305,16 +1305,18 @@ fn completion_metadata_uses_authenticated_channels_and_closes_cancelled_queries(
                 fixture.route.pool_key(),
                 super::super::PooledSession::new(
                     entry.session,
-                    entry.remote_forward_routes,
                     entry.destination,
+                    entry.remote_forward_routes,
+                    Default::default(),
                 ),
             );
             pool.insert(
                 "completion-ambiguous-fixture".into(),
                 super::super::PooledSession::new(
                     acquired.session.clone(),
-                    acquired.remote_forward_routes.clone(),
                     destination.clone(),
+                    acquired.remote_forward_routes.clone(),
+                    Default::default(),
                 ),
             );
         }
