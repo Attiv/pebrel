@@ -217,9 +217,9 @@ pub(crate) async fn open_remote_forward(
     .await
     .map_err(|error| format!("SSH 地址解析任务失败: {error}"))??;
 
+    let route = super::resolve_connection_route(&destination, &profile, 0, None).await?;
     let acquired =
-        super::authenticated_session_at(&destination, &profile, None::<&NoopSshEventHost>, 0)
-            .await?;
+        super::authenticated_route(&route, None::<&NoopSshEventHost>, false, true).await?;
     open_remote_forward_on(&acquired, remote_port, local_port).await.map_err(Into::into)
 }
 
