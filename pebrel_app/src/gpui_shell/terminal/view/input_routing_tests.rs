@@ -1,7 +1,9 @@
 //! 输入转发与滚动路由测试：键盘修饰键的本地编辑器归属、Windows 主机令牌作用域，
 //! 以及远程滚动在不同屏幕模式下的鼠标与历史复用。
 
+use super::startup_tests::open;
 use super::*;
+use gpui::TestAppContext;
 
 #[gpui::test]
 fn shift_home_and_end_reach_the_local_powershell_editor(cx: &mut TestAppContext) {

@@ -88,7 +88,7 @@ mod tests {
     use super::super::transfer_tests::{initialize_test, open_test_window};
     use super::*;
     use crate::config::ui_config::Program;
-    use crate::gpui_shell::settings_fixture::SettingsBytesGuard;
+    use crate::gpui_shell::settings_fixture::{SettingsBytesGuard, lock_theme_studio};
     use crate::session::LaunchSession;
 
     fn configure(behavior: &str) {
