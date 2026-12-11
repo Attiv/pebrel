@@ -88,7 +88,7 @@ mod tests {
     use super::super::transfer_tests::{initialize_test, open_test_window};
     use super::*;
     use crate::config::ui_config::Program;
-    use crate::gpui_shell::settings_fixture::{SettingsBytesGuard, lock_theme_studio};
+    use crate::gpui_shell::settings_fixture::SettingsBytesGuard;
     use crate::session::LaunchSession;
 
     fn configure(behavior: &str) {
@@ -227,10 +227,9 @@ mod tests {
     fn closing_a_restored_tab_preserves_pending_agents_without_replaying_the_update(
         cx: &mut gpui::TestAppContext,
     ) {
-        let _lock = lock_theme_studio();
+        let _fixture = initialize_test(cx);
         let _settings = SettingsBytesGuard::capture();
         configure("use_any_existing");
-        initialize_test(cx);
         cx.update(|cx| {
             cx.global_mut::<WindowRegistry>().session_persistence =
                 SessionPersistence::ordinary_for_test();
