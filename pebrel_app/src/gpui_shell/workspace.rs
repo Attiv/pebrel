@@ -1727,7 +1727,8 @@ impl NebulaWorkspace {
             },
             PaletteAction::ToggleSidebar => {
                 self.sidebar_collapsed = !self.sidebar_collapsed;
-                self.sidebar_fold_armed = !tab_reveal_instant(cx);
+                self.sidebar_fold_armed =
+                    !(tab_reveal_instant(cx) || window.last_input_was_keyboard());
                 self.focus_active(window, cx);
             },
             PaletteAction::OpenSettings => self.open_settings(window, cx),

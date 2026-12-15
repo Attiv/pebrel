@@ -341,6 +341,7 @@ fn unsupported_remote_and_merge_closes_cannot_undo_an_older_tab_on_the_same_keyp
                         WorkspaceTab::Document { view, _subscription: subscription },
                         TabMeta::default(),
                     );
+                    workspace.active = at;
                 } else {
                     let view = cx.new(|cx| {
                         crate::gpui_shell::code_tab::CodeTabView::new_git_merge(
@@ -359,6 +360,7 @@ fn unsupported_remote_and_merge_closes_cannot_undo_an_older_tab_on_the_same_keyp
                         WorkspaceTab::Code { view, _subscription: subscription },
                         TabMeta::default(),
                     );
+                    workspace.active = at;
                 }
                 workspace.close_tab(workspace.active, window, cx);
                 assert_eq!(

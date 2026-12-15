@@ -191,12 +191,15 @@ impl Render for NebulaWorkspace {
             .on_action(cx.listener(|this, _: &CloseActiveTerminal, window, cx| {
                 this.close_active(window, cx);
             }))
-            .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| {
+            .on_action(cx.listener(|this, _: &ToggleSidebar, window, cx| {
                 if this.settings_open {
                     return;
                 }
                 this.sidebar_collapsed = !this.sidebar_collapsed;
-                this.sidebar_fold_armed = !tab_reveal_instant(cx);
+                // 键盘起手直接呈现目标状态：滑入/滑出动画只留给指针操作，
+                // 连按快捷键不会看到追赶中的旧宽度。
+                this.sidebar_fold_armed = !(tab_reveal_instant(cx)
+                    || window.last_input_was_keyboard());
                 cx.notify();
             }))
             .on_action(cx.listener(|this, _: &recipes::OpenLayoutRecipes, window, cx| {

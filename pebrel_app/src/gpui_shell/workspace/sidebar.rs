@@ -716,13 +716,7 @@ impl NebulaWorkspace {
     }
 
     fn sidebar_fold_widths(&self, window: &Window, cx: &App) -> Option<(f32, f32)> {
-        // 键盘切换标签时直接呈现目标状态：滑入/滑出动画只在指针驱动的
-        // 展开收起里保留，避免连按快捷键看到追赶中的旧宽度。
-        if cx.reduce_motion()
-            || tab_reveal_instant(cx)
-            || window.last_input_was_keyboard()
-            || !self.sidebar_fold_armed
-        {
+        if cx.reduce_motion() || tab_reveal_instant(cx) || !self.sidebar_fold_armed {
             return None;
         }
         let width =

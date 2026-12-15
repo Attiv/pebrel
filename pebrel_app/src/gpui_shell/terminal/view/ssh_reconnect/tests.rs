@@ -178,7 +178,7 @@ fn the_disconnect_notice_button_reconnects_without_a_keyboard_source(cx: &mut Te
         })
     });
     fail(&view, &mut window);
-    let button = window.debug_bounds("nebula-btn-ssh-disconnected-retry").expect("retry button");
+    let button = window.debug_bounds("ssh-disconnected-retry").expect("retry button");
     assert!(button.size.width > px(0.0) && button.size.height > px(0.0));
     window.simulate_click(button.center(), Modifiers::default());
     draw(&mut window);
