@@ -49,6 +49,9 @@ impl NebulaWorkspace {
                 }
             },
             WorkspaceTab::Settings { .. } => ClosedContent::Settings,
+            // 休眠 tab 只留恢复快照，没有可安全重开的实体：这次关闭仍然
+            // 单独占一条撤销记录，只是内容不可恢复。
+            WorkspaceTab::Sleeping(_) => ClosedContent::Unsupported,
         };
         Some(ClosedTab { at: ix, meta: self.meta(ix), content })
     }
@@ -130,7 +133,7 @@ impl NebulaWorkspace {
         self.clear_reader_focus(cx);
         self.leave_settings(window, cx);
         self.active = index;
-        self.reveal_active_tab();
+        self.reveal_active_tab(cx);
         self.focus_active(window, cx);
         self.sync_side_panel_to_active(true, cx);
         cx.notify();
@@ -275,7 +278,7 @@ impl NebulaWorkspace {
         ) {
             log::warn!("Could not save closed tabs: {error}");
         }
-        self.reveal_active_tab();
+        self.reveal_active_tab(cx);
         self.focus_active(window, cx);
         self.sync_side_panel_to_active(true, cx);
         cx.notify();

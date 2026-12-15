@@ -3,7 +3,7 @@
 use super::*;
 
 impl TerminalView {
-    fn on_bell(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn on_bell(&mut self, cx: &mut Context<Self>) {
         // Typed hooks own this agent's result and attention notifications.
         // BEL carries neither success nor error metadata and must not add a
         // second completion card or sound to each failed retry.
