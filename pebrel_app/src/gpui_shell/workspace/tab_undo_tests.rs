@@ -335,10 +335,12 @@ fn unsupported_remote_and_merge_closes_cannot_undo_an_older_tab_on_the_same_keyp
                     assert!(view.read(cx).is_remote_location(&location));
                     assert!(!view.read(cx).is_local_path(&view.read(cx).path));
                     let subscription = cx.subscribe(&view, |_, _, _, _| {});
-                    workspace.insert_new_tab(WorkspaceTab::Document {
-                        view,
-                        _subscription: subscription,
-                    });
+                    let at = workspace.tabs.len();
+                    workspace.insert_tab_at(
+                        at,
+                        WorkspaceTab::Document { view, _subscription: subscription },
+                        TabMeta::default(),
+                    );
                 } else {
                     let view = cx.new(|cx| {
                         crate::gpui_shell::code_tab::CodeTabView::new_git_merge(
@@ -351,8 +353,12 @@ fn unsupported_remote_and_merge_closes_cannot_undo_an_older_tab_on_the_same_keyp
                         )
                     });
                     let subscription = cx.subscribe(&view, |_, _, _, _| {});
-                    workspace
-                        .insert_new_tab(WorkspaceTab::Code { view, _subscription: subscription });
+                    let at = workspace.tabs.len();
+                    workspace.insert_tab_at(
+                        at,
+                        WorkspaceTab::Code { view, _subscription: subscription },
+                        TabMeta::default(),
+                    );
                 }
                 workspace.close_tab(workspace.active, window, cx);
                 assert_eq!(
