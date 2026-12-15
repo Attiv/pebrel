@@ -2,7 +2,7 @@
 
 use std::ops::{Index, IndexMut, Range};
 use std::sync::Arc;
-use std::{cmp, mem, ptr, str};
+use std::{cmp, mem, ptr};
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -15,8 +15,8 @@ use log::{debug, trace};
 use crate::event::{Event, EventListener};
 use crate::grid::{Dimensions, Grid, Scroll};
 use crate::index::{self, Boundary, Column, Direction, Line, Point, Side};
-use crate::selection::{Selection, SelectionRange, SelectionType};
-use crate::term::cell::{Cell, Flags, LineLength};
+use crate::selection::Selection;
+use crate::term::cell::{Cell, Flags};
 use crate::term::color::Colors;
 use crate::vi_mode::{ViModeCursor, ViMotion};
 use crate::vte::ansi::{
@@ -46,6 +46,7 @@ pub mod reading;
 mod redraw_anchor;
 mod renderable;
 pub mod search;
+mod text;
 mod title;
 mod viewport;
 
@@ -567,118 +568,6 @@ impl<T> Term<T> {
         self.mark_fully_damaged();
     }
 
-    /// Convert the active selection to a String.
-    pub fn selection_to_string(&self) -> Option<String> {
-        let selection_range = self.selection.as_ref().and_then(|s| s.to_range(self))?;
-        let SelectionRange { start, end, .. } = selection_range;
-
-        let mut res = String::new();
-
-        match self.selection.as_ref() {
-            Some(Selection { ty: SelectionType::Block, .. }) => {
-                for line in (start.line.0..end.line.0).map(Line::from) {
-                    res += self
-                        .line_to_string(line, start.column..end.column, start.column.0 != 0)
-                        .trim_end();
-                    res += "\n";
-                }
-
-                res += self.line_to_string(end.line, start.column..end.column, true).trim_end();
-            },
-            Some(Selection { ty: SelectionType::Lines, .. }) => {
-                res = self.bounds_to_string(start, end) + "\n";
-            },
-            _ => {
-                res = self.bounds_to_string(start, end);
-            },
-        }
-
-        Some(res)
-    }
-
-    /// Convert range between two points to a String.
-    pub fn bounds_to_string(&self, start: Point, end: Point) -> String {
-        let mut res = String::new();
-
-        for line in (start.line.0..=end.line.0).map(Line::from) {
-            let start_col = if line == start.line { start.column } else { Column(0) };
-            let end_col = if line == end.line { end.column } else { self.last_column() };
-
-            res += &self.line_to_string(line, start_col..end_col, line == end.line);
-        }
-
-        res.strip_suffix('\n').map(str::to_owned).unwrap_or(res)
-    }
-
-    /// 逐行捕获关闭选区末尾补字；普通选区仍可包含下一行的跨行宽字。
-    pub(crate) fn line_to_string(
-        &self,
-        line: Line,
-        mut cols: Range<Column>,
-        include_wrapped_wide: bool,
-    ) -> String {
-        let mut text = String::new();
-
-        let grid_line = &self.grid[line];
-        let line_length = cmp::min(grid_line.line_length(), cols.end + 1);
-
-        // Include wide char when trailing spacer is selected.
-        if grid_line[cols.start].flags.contains(Flags::WIDE_CHAR_SPACER) {
-            cols.start -= 1;
-        }
-
-        let mut tab_mode = false;
-        for column in (cols.start.0..line_length.0).map(Column::from) {
-            let cell = &grid_line[column];
-
-            // Skip over cells until next tab-stop once a tab was found.
-            if tab_mode {
-                if self.tabs[column] || cell.c != ' ' {
-                    tab_mode = false;
-                } else {
-                    continue;
-                }
-            }
-
-            if cell.c == '\t' {
-                tab_mode = true;
-            }
-
-            if !cell.flags.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER) {
-                // Push cells primary character.
-                text.push(cell.c);
-
-                // Push zero-width characters.
-                for c in cell.zerowidth().into_iter().flatten() {
-                    text.push(*c);
-                }
-            }
-        }
-
-        if cols.end >= self.columns() - 1
-            && (line_length.0 == 0
-                || !self.grid[line][line_length - 1].flags.contains(Flags::WRAPLINE))
-        {
-            text.push('\n');
-        }
-
-        // If wide char is not part of the selection, but leading spacer is, include it.
-        if line_length == self.columns()
-            && line_length.0 >= 2
-            && grid_line[line_length - 1].flags.contains(Flags::LEADING_WIDE_CHAR_SPACER)
-            && include_wrapped_wide
-            && line < self.bottommost_line()
-        {
-            let cell = &self.grid[line + 1i32][Column(0)];
-            if cell.flags.contains(Flags::WIDE_CHAR) {
-                text.push(cell.c);
-                text.extend(cell.zerowidth().into_iter().flatten());
-            }
-        }
-
-        text
-    }
-
     /// Terminal content required for rendering.
     #[inline]
     pub fn renderable_content(&self) -> RenderableContent<'_>
@@ -731,7 +620,7 @@ impl<T> Term<T> {
         self.invalidate_mouse_input();
 
         // Move vi mode cursor with the content.
-        let history_size = self.history_size();
+        let history_size = if self.config.conpty_resize { 0 } else { self.history_size() };
         let mut delta = num_lines as i32 - old_lines as i32;
         let min_delta = cmp::min(0, num_lines as i32 - self.grid.cursor.point.line.0 - 1);
         delta = cmp::min(cmp::max(delta, min_delta), history_size as i32);
@@ -838,7 +727,7 @@ impl<T> Term<T> {
 
         // Scroll selection.
         self.selection =
-            self.selection.take().and_then(|s| s.rotate(self, &region, -(lines as i32)));
+            self.selection.take().and_then(|s| s.scroll(self, &region, -(lines as i32)));
 
         // Scroll vi mode cursor.
         let line = &mut self.vi_mode_cursor.point.line;
@@ -865,7 +754,7 @@ impl<T> Term<T> {
         let region = origin..self.scroll_region.end;
 
         // Scroll selection.
-        self.selection = self.selection.take().and_then(|s| s.rotate(self, &region, lines as i32));
+        self.selection = self.selection.take().and_then(|s| s.scroll(self, &region, lines as i32));
 
         self.grid.scroll_up(&region, lines);
 
@@ -916,9 +805,9 @@ impl<T> Term<T> {
         }
         self.reset_input_cluster();
         let region = Line(0)..Line(self.screen_lines() as i32);
-        // 选区跟着内容走：`rotate` 的正负与内容位移同向（上滚为负）。
+        // 与正常滚动共用选区规则：正数上滚，负数下滚。
         let rotation = if target < cursor { delta as i32 } else { -(delta as i32) };
-        self.selection = self.selection.take().and_then(|s| s.rotate(self, &region, rotation));
+        self.selection = self.selection.take().and_then(|s| s.scroll(self, &region, rotation));
         if target < cursor {
             self.grid.scroll_up(&region, delta);
             self.grid.cursor.point.line = self.grid.cursor.point.line - delta;

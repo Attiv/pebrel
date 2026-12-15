@@ -17,6 +17,10 @@ on:
       publish:
         required: true
         type: boolean
+      main_commit:
+        description: Complete main commit pinned by the batch gate
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       version:
@@ -83,6 +87,8 @@ jobs:
       macos_matrix: ${{ steps.metadata.outputs.macos_matrix }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -140,6 +146,8 @@ jobs:
           python3 -m unittest \
             scripts.tests.test_stable_release \
             scripts.tests.test_release_batch \
+            scripts.tests.test_release_source \
+            scripts.tests.test_start_release_batch \
             scripts.tests.test_android_release \
             scripts.tests.test_ci_native_tests \
             scripts.tests.test_preview_release \
@@ -736,6 +744,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"

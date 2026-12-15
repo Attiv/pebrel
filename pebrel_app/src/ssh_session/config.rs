@@ -10,6 +10,71 @@ pub(super) use proxy_command::ProxyCommand;
 mod probe;
 pub(super) use probe::read as read_probe;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SshConfigAuthKind {
+    PublicKey,
+    KeyboardInteractive,
+    Password,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct SshAuthConfig {
+    pub(super) identities_only: bool,
+    pub(super) pubkey_authentication: bool,
+    pub(super) preferred_authentications: Option<Vec<SshConfigAuthKind>>,
+}
+
+impl Default for SshAuthConfig {
+    fn default() -> Self {
+        Self {
+            identities_only: false,
+            pubkey_authentication: true,
+            preferred_authentications: None,
+        }
+    }
+}
+
+fn parse_ssh_yes_no(value: &str) -> Option<bool> {
+    if value.eq_ignore_ascii_case("yes") {
+        Some(true)
+    } else if value.eq_ignore_ascii_case("no") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+fn parse_pubkey_authentication(value: &str) -> Option<bool> {
+    if value.eq_ignore_ascii_case("no") {
+        Some(false)
+    } else if value.eq_ignore_ascii_case("yes")
+        || value.eq_ignore_ascii_case("unbound")
+        || value.eq_ignore_ascii_case("host-bound")
+    {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+fn parse_preferred_authentications(value: &str) -> Vec<SshConfigAuthKind> {
+    let mut parsed = Vec::new();
+    for item in value.split(',') {
+        let kind = match item.trim().to_ascii_lowercase().as_str() {
+            "publickey" => Some(SshConfigAuthKind::PublicKey),
+            "keyboard-interactive" => Some(SshConfigAuthKind::KeyboardInteractive),
+            "password" => Some(SshConfigAuthKind::Password),
+            _ => None,
+        };
+        if let Some(kind) = kind
+            && !parsed.contains(&kind)
+        {
+            parsed.push(kind);
+        }
+    }
+    parsed
+}
+
 pub(super) fn resolve_from_ssh_config(original: &str) -> io::Result<Option<SshDestination>> {
     match crate::ssh::read_ssh_config() {
         Ok(text) => resolve_from_ssh_config_text(original, &text),
@@ -34,6 +99,8 @@ pub(super) fn resolve_from_ssh_config_text(
         address.rsplit_once('@').map_or((None, address), |(user, target)| (Some(user), target));
     let (alias, explicit_port) = parse_host_port_optional(host_port)?;
     let (mut user, mut hostname, mut port, mut proxy_jump) = (None, None, None, None);
+    let (mut identities_only, mut pubkey_authentication, mut preferred_authentications) =
+        (None, None, None);
     let mut identities = Vec::new();
     let mut remote_forwards = Vec::new();
     let mut exit_on_forward_failure = None;
@@ -52,7 +119,7 @@ pub(super) fn resolve_from_ssh_config_text(
             if values.is_empty() {
                 return Err(invalid("Host has no patterns"));
             }
-            active = block_matches_alias(values, &alias);
+            active = matches_host_patterns(values, &alias);
             matched |= active;
             continue;
         }
@@ -108,6 +175,20 @@ pub(super) fn resolve_from_ssh_config_text(
                 // ProxyCommand and ProxyJump share the same first-match slot.
                 proxy_jump.get_or_insert_with(|| value.clone());
             },
+            "identitiesonly" => {
+                let parsed =
+                    parse_ssh_yes_no(value).ok_or_else(|| invalid("invalid IdentitiesOnly"))?;
+                identities_only.get_or_insert(parsed);
+            },
+            "pubkeyauthentication" => {
+                let parsed = parse_pubkey_authentication(value)
+                    .ok_or_else(|| invalid("invalid PubkeyAuthentication"))?;
+                pubkey_authentication.get_or_insert(parsed);
+            },
+            "preferredauthentications" => {
+                preferred_authentications
+                    .get_or_insert_with(|| parse_preferred_authentications(value));
+            },
             _ => return Err(invalid(format!("{keyword} requires the system SSH client"))),
         }
     }
@@ -137,10 +218,15 @@ pub(super) fn resolve_from_ssh_config_text(
         remote_forwards,
         exit_on_forward_failure: exit_on_forward_failure.unwrap_or(false),
         proxy_command: None,
+        auth_config: SshAuthConfig {
+            identities_only: identities_only.unwrap_or(false),
+            pubkey_authentication: pubkey_authentication.unwrap_or(true),
+            preferred_authentications,
+        },
     }))
 }
 
-fn block_matches_alias(patterns: &[String], alias: &str) -> bool {
+pub(super) fn matches_host_patterns(patterns: &[String], alias: &str) -> bool {
     let mut positive = false;
     for pattern in patterns {
         if let Some(negative) = pattern.strip_prefix('!') {
@@ -155,6 +241,9 @@ fn block_matches_alias(patterns: &[String], alias: &str) -> bool {
 }
 
 fn glob_matches(pattern: &str, value: &str) -> bool {
+    if !pattern.contains(['*', '?']) {
+        return pattern.eq_ignore_ascii_case(value);
+    }
     let pattern = pattern.to_ascii_lowercase().chars().collect::<Vec<_>>();
     let value = value.to_ascii_lowercase().chars().collect::<Vec<_>>();
     let (mut pattern_index, mut value_index) = (0, 0);
@@ -193,6 +282,7 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
     let mut proxy_command = None;
     let mut remote_forwards = Vec::new();
     let mut exit_on_forward_failure = None;
+    let mut auth_config = SshAuthConfig::default();
     for line in text.lines() {
         if let Some((key, command)) = line.trim_start().split_once(char::is_whitespace)
             && key.eq_ignore_ascii_case("proxycommand")
@@ -230,6 +320,20 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
             "remoteforward" => {
                 remote_forwards.push(parse_remote_forward(&tokens[1..])?);
             },
+            "identitiesonly" => {
+                if let Some(parsed) = parse_ssh_yes_no(&value) {
+                    auth_config.identities_only = parsed;
+                }
+            },
+            "pubkeyauthentication" => {
+                if let Some(parsed) = parse_pubkey_authentication(&value) {
+                    auth_config.pubkey_authentication = parsed;
+                }
+            },
+            "preferredauthentications" => {
+                auth_config.preferred_authentications =
+                    Some(parse_preferred_authentications(&value));
+            },
             _ => {},
         }
     }
@@ -243,6 +347,7 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
         remote_forwards,
         exit_on_forward_failure: exit_on_forward_failure.unwrap_or(false),
         proxy_command,
+        auth_config,
     })
 }
 

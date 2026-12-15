@@ -20,8 +20,11 @@ use std::time::{Duration, Instant, SystemTime};
 use regex::Regex;
 use serde::Deserialize;
 
+mod detect_memo;
 pub(crate) mod native_title;
 mod screen_context;
+
+use detect_memo::DetectMemo;
 
 /// AI clients Nebula can identify as a first-class terminal workload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -204,18 +207,18 @@ impl AgentKind {
 
     /// Resolve an executable/program label to a canonical client identity.
     pub fn parse(raw: &str) -> Option<Self> {
-        let raw = raw
-            .trim()
-            .trim_matches(['"', '\''])
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or(raw)
-            .to_ascii_lowercase();
-        let raw = [".exe", ".cmd", ".bat", ".ps1", ".com", ".js"]
+        let name = raw.trim().trim_matches(['"', '\'']).rsplit(['/', '\\']).next()?;
+        let stem = name
+            .rsplit_once('.')
+            .filter(|(_, ext)| {
+                ["exe", "cmd", "bat", "ps1", "com", "js"]
+                    .iter()
+                    .any(|suffix| ext.eq_ignore_ascii_case(suffix))
+            })
+            .map_or(name, |(stem, _)| stem);
+        Self::ALL
             .into_iter()
-            .find_map(|suffix| raw.strip_suffix(suffix))
-            .unwrap_or(&raw);
-        Self::ALL.into_iter().find(|agent| agent.aliases().contains(&raw))
+            .find(|agent| agent.aliases().iter().any(|alias| stem.eq_ignore_ascii_case(alias)))
     }
 
     /// Resolve an agent from a submitted shell command, including common
@@ -256,6 +259,7 @@ impl AgentKind {
             return None;
         }
         let interpreter = launcher_stem(launcher);
+        let mut package_runner = matches!(interpreter.as_str(), "bunx" | "npx" | "pnpx");
         let entry = loop {
             let token = tokens.next()?;
             if matches!(token, "-e" | "--eval" | "-c" | "--command" | "--print")
@@ -277,12 +281,16 @@ impl AgentKind {
                     | "-X"
             ) {
                 tokens.next()?;
-            } else if !token.starts_with('-')
-                && !(matches!(
-                    interpreter.as_str(),
-                    "npm" | "pnpm" | "yarn" | "bun" | "uv" | "pipx" | "deno"
-                ) && matches!(token, "exec" | "x" | "dlx" | "run" | "tool"))
+            } else if matches!(
+                interpreter.as_str(),
+                "npm" | "pnpm" | "yarn" | "bun" | "uv" | "pipx" | "deno"
+            ) && matches!(token, "exec" | "x" | "dlx" | "run" | "tool")
             {
+                package_runner = matches!(
+                    (interpreter.as_str(), token),
+                    ("bun", "x") | ("npm", "exec") | ("pnpm" | "yarn", "dlx")
+                );
+            } else if !token.starts_with('-') {
                 break token;
             }
         };
@@ -295,7 +303,21 @@ impl AgentKind {
         if entry.strip_prefix("@deepseek-ai/dsh@").is_some_and(|version| !version.is_empty()) {
             return Some(Self::Dsh);
         }
+        // OMP and Pi share the package basename, but not the scope or executable.
+        if package_runner && is_omp_package(entry) {
+            return Some(Self::OhMyPi);
+        }
         let components = entry.split(['/', '\\']).collect::<Vec<_>>();
+        // The published bin is bundled; source installs use the TypeScript entry.
+        if interpreter == "bun"
+            && matches!(
+                components.as_slice(),
+                [.., "node_modules", "@oh-my-pi", "pi-coding-agent", "dist", "cli.js"]
+                    | [.., "node_modules", "@oh-my-pi", "pi-coding-agent", "src", "cli.ts"]
+            )
+        {
+            return Some(Self::OhMyPi);
+        }
         components.windows(2).find_map(|pair| {
             let package = matches!(
                 pair[0],
@@ -433,6 +455,17 @@ fn launcher_stem(token: &str) -> String {
         .into_iter()
         .find_map(|suffix| lower.strip_suffix(suffix).map(str::to_owned))
         .unwrap_or(lower)
+}
+
+fn is_omp_package(entry: &str) -> bool {
+    let Some(suffix) = entry.strip_prefix("@oh-my-pi/pi-coding-agent") else {
+        return false;
+    };
+    suffix.is_empty()
+        || suffix.strip_prefix('@').is_some_and(|version| {
+            !version.is_empty()
+                && version.bytes().all(|b| b.is_ascii_alphanumeric() || b".-_+".contains(&b))
+        })
 }
 
 fn is_agent_interpreter(token: &str) -> bool {
@@ -720,36 +753,6 @@ const MEMO_SLOTS: usize = 8;
 /// 逐出，「同屏多 pane 各自命中」根本不成立——同 agent 的两个 pane 交替
 /// 就是纯逐出）。manifest 世代一变整表作废。
 static DETECT_MEMO: LazyLock<Mutex<DetectMemo>> = LazyLock::new(Default::default);
-
-#[derive(Default)]
-struct DetectMemo {
-    generation: u64,
-    slots: HashMap<(String, String), Option<Detection>>,
-}
-
-impl DetectMemo {
-    /// `None` is a miss; the inner `Option` is the remembered detection.
-    fn lookup(
-        &mut self,
-        generation: u64,
-        program: &str,
-        screen: &str,
-    ) -> Option<Option<Detection>> {
-        if self.generation != generation {
-            self.generation = generation;
-            self.slots.clear();
-            return None;
-        }
-        self.slots.get(&(program.to_owned(), screen.to_owned())).cloned()
-    }
-
-    fn publish(&mut self, program: &str, screen: &str, result: Option<Detection>) {
-        if self.slots.len() >= MEMO_SLOTS {
-            self.slots.clear();
-        }
-        self.slots.insert((program.to_owned(), screen.to_owned()), result);
-    }
-}
 
 /// `identify` 没有 program 维度，键就是屏幕串本身。
 static IDENTIFY_MEMO: LazyLock<Mutex<(u64, HashMap<String, Option<AgentKind>>)>> =
@@ -1051,6 +1054,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn executable_lookup_strips_one_known_suffix_and_folds_only_ascii_case() {
+        for suffix in ["EXE", "CmD", "bat", "Ps1", "COM", "Js"] {
+            let path = format!("  \"C:\\My Apps\\CoDeX-CLI.{suffix}\" ");
+            assert_eq!(AgentKind::parse(&path), Some(AgentKind::Codex));
+        }
+        for unrelated in ["codex.exe.cmd", "codex.log", "codex.", "codex/"] {
+            assert_eq!(AgentKind::parse(unrelated), None);
+        }
+    }
+
+    #[test]
     fn prediction_launcher_preserves_exact_native_agent_identity() {
         for command in [
             "pebrel predict claude --resume abc",
@@ -1098,6 +1112,38 @@ mod tests {
         assert_eq!(AgentKind::Trae.start_command(), None);
         assert_eq!(AgentKind::Trae.resume_command("session-1"), None);
         assert_eq!(AgentKind::Trae.fork_command("session-1"), None);
+    }
+
+    #[test]
+    fn omp_package_launches_do_not_claim_pi_or_package_management() {
+        for command in [
+            "bunx @oh-my-pi/pi-coding-agent",
+            "bun x @oh-my-pi/pi-coding-agent@latest --continue",
+            "npx --yes @oh-my-pi/pi-coding-agent@19.5.1",
+            "npm exec -- @oh-my-pi/pi-coding-agent",
+            "pnpm dlx @oh-my-pi/pi-coding-agent",
+            "yarn dlx @oh-my-pi/pi-coding-agent",
+            "bun /opt/node_modules/@oh-my-pi/pi-coding-agent/src/cli.ts",
+            r#"bun.exe "C:\My Tools\node_modules\@oh-my-pi\pi-coding-agent\dist\cli.js""#,
+        ] {
+            assert_eq!(AgentKind::parse_command(command), Some(AgentKind::OhMyPi), "{command}");
+        }
+        assert_ne!(
+            AgentKind::parse_command("bunx @earendil-works/pi-coding-agent"),
+            Some(AgentKind::OhMyPi)
+        );
+        for command in [
+            "bun install -g @oh-my-pi/pi-coding-agent",
+            "bun run @oh-my-pi/pi-coding-agent",
+            "bunx @oh-my-pi/pi-coding-agent-helper",
+            "bunx @oh-my-pi/pi-coding-agent@",
+            "bunx @oh-my-pi/pi-coding-agent@latest/helper",
+            "bun node_modules/@oh-my-pi/pi-coding-agent/src/index.ts",
+            "node server.js @oh-my-pi/pi-coding-agent",
+            "python @oh-my-pi/pi-coding-agent",
+        ] {
+            assert_eq!(AgentKind::parse_command(command), None, "{command}");
+        }
     }
 
     #[test]

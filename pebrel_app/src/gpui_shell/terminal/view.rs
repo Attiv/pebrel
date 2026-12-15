@@ -6,6 +6,7 @@ mod agent_activity;
 mod ai_prediction;
 mod ai_search;
 mod application_mouse;
+mod bell;
 mod broadcast;
 mod completion;
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -15,6 +16,7 @@ mod conversation;
 pub(super) mod cursor;
 mod cwd_report;
 mod editor;
+pub(in crate::gpui_shell) mod hibernation;
 mod image_paste;
 mod input_protocol;
 #[cfg(all(test, feature = "gpui-test-support"))]
@@ -401,6 +403,7 @@ pub struct TerminalView {
     pending_shell_command_epoch: u64,
     recovery: startup_command::SessionRecovery,
     pub(crate) session_launch: crate::session::LaunchSession,
+    pub(in crate::gpui_shell) shell_artwork: Option<crate::shell_detect::ShellArtwork>,
     /// OSC 1337 图片的串行后台解码队列和有界像素缓存。图片不进入字符网格，
     /// 只用事件携带的绝对行锚定到对应的 scrollback 位置。
     pub(super) inline_images: super::inline_image::InlineImageStore,
@@ -410,7 +413,7 @@ pub struct TerminalView {
     path_drop: path_drop::PathDropState,
     /// SSH 直连目的地（`user@host[:port]`）；本地会话为 None。
     pub ssh_destination: Option<String>,
-    ssh_host_glyph: Option<SharedString>,
+    ssh_host_icon: Option<&'static crate::display::ui::os_icons::OsIcon>,
     /// 本 pane 拥有的本地端口转发；pane 销毁即停止监听。
     pub(crate) port_forwards: Vec<crate::ssh_session::PortForward>,
     pub(crate) port_forward_task: Option<gpui::Task<()>>,
@@ -501,6 +504,7 @@ pub struct TerminalView {
     cursor_visible: bool,
     cursor_animation: cursor::CursorAnimation,
     cursor_blink_epoch: u64,
+    cursor_blink_tick: Option<gpui::Task<()>>,
     /// 最近一次「用户可感知的活动」时刻（输入 / PTY 输出 / IME / 模式变化
     /// 都刷新）。翻转链每 tick 对照 [`CURSOR_BLINK_IDLE_PAUSE`]：静默满阈值
     /// 即停闪断链，把静止终端的渲染帧归零。
@@ -514,6 +518,9 @@ pub struct TerminalView {
     cursor_pane_focused: bool,
     /// Workspace presentation is independent of keyboard/window focus.
     output_visible: bool,
+    history_compaction: Option<gpui::Task<()>>,
+    sleep_idle_since: std::time::Instant,
+    power_shell_sleep_epoch: Option<u64>,
     /// 上一次输出驱动帧的时刻（[`Self::schedule_output_frame`] 的合并基准）。
     last_output_frame: Option<std::time::Instant>,
     /// 在途的输出尾帧定时器（间隔内批次的补帧）。
@@ -629,8 +636,14 @@ impl TerminalView {
             self.clear_output_hover(cx);
         }
         if self.output_visible != visible {
+            self.sleep_idle_since = std::time::Instant::now();
+            self.history_compaction = None;
             self.cursor_animation.reset();
             if !visible {
+                self.cursor_blink_tick = None;
+                self.cursor_visible = true;
+                self.output_trailing_frame = None;
+                self.schedule_history_compaction(cx);
                 // 隐藏即输出帧时间线的终结：恢复可见后的第一批输出按「无上一
                 // 帧」立即渲染。不清的话，快速翻转（隐藏不足 8ms）会让恢复后
                 // 的首批输出并入隐藏前遗留的合并窗口，白等一个尾帧才上屏。
@@ -648,11 +661,49 @@ impl TerminalView {
             cx.defer(move |cx| {
                 let _ = view.update(cx, |view, cx| {
                     if view.output_visible {
-                        cx.notify();
+                        view.restart_cursor_blink(cx);
                     }
                 });
             });
         }
+    }
+
+    fn schedule_history_compaction(&mut self, cx: &mut Context<Self>) {
+        let Some(delay) = cx.try_global::<Settings>().and_then(|s| s.tab_sleep.timeout()) else {
+            return;
+        };
+        let Some(session) = self.session.as_ref() else { return };
+        let terminal = Arc::downgrade(&session.term);
+        let executor = cx.background_executor().clone();
+        self.history_compaction = Some(cx.spawn(async move |this, cx| {
+            executor.timer(delay).await;
+            let clock = executor.clone();
+            executor
+                .spawn(async move {
+                    let mut offset = 0;
+                    // A brief lock collision may be the last activity of an idle pane.
+                    // Bound retries across the entire pass, not per batch.
+                    let mut retries = 3;
+                    loop {
+                        {
+                            let Some(term) = terminal.upgrade() else { break };
+                            if let Some(mut term) = term.try_lock_unfair() {
+                                let Some(next) = term.compact_scrollback_batch(offset) else {
+                                    break;
+                                };
+                                offset = next;
+                            } else if retries > 0 {
+                                retries -= 1;
+                            } else {
+                                break;
+                            }
+                        }
+                        clock.timer(std::time::Duration::from_millis(2)).await;
+                    }
+                })
+                .await;
+            let _ = this.update(cx, |view, _| view.history_compaction = None);
+        }));
     }
 
     pub(super) fn process_event(&mut self, event: TermEvent, cx: &mut Context<Self>) {
@@ -670,6 +721,7 @@ impl TerminalView {
         }
         match event {
             TermEvent::Wakeup => {
+                self.sleep_idle_since = std::time::Instant::now();
                 self.prepare_terminal_input(cx);
                 self.restore_shell_pointer_selection();
                 self.observe_reading_output(cx);
@@ -685,7 +737,9 @@ impl TerminalView {
                 self.schedule_output_frame(cx);
             },
             TermEvent::MouseCursorDirty => {
-                cx.notify();
+                if self.output_visible {
+                    cx.notify();
+                }
             },
             TermEvent::CursorBlinkingChange => self.restart_cursor_blink(cx),
             TermEvent::Title(title) => {
@@ -894,6 +948,7 @@ impl TerminalView {
                     self.on_native_cmd_prompt(cx);
                 }
                 self.suggest.completion_shell_report(&name, &value);
+                self.observe_sleep_readiness(&name, &value);
                 self.native_clipboard.observe(&name, &value);
                 self.observe_shell_pointer(&name, &value, cx);
                 self.handle_completion_editor_report(&name, &value, cx);
@@ -1004,6 +1059,7 @@ impl TerminalView {
         self.editor_query_task = None;
         self.cursor_animation.note_input(&bytes);
         self.prompt_input_epoch = self.prompt_input_epoch.wrapping_add(1);
+        self.sleep_idle_since = std::time::Instant::now();
         self.path_drop.observe_input(&bytes);
         self.image_paste.observe_input(&bytes);
         self.confirmation.observe_input(&bytes);
@@ -1014,6 +1070,7 @@ impl TerminalView {
                 let mut term = session.term.lock();
                 if !bytes.is_empty() {
                     status_acknowledged = term.acknowledge_program_status_results();
+                    term.note_prompt_input(matches!(bytes.as_slice(), b"\r" | b"\n" | b"\x03"));
                 }
                 // Match the parser's Term-lock order before attributing queued prompts.
                 session.native_prompt.observe_input(self.prompt_input_epoch, preserves_prompt);
@@ -1050,6 +1107,9 @@ impl TerminalView {
     }
 
     fn restart_cursor_blink(&mut self, cx: &mut Context<Self>) {
+        if !self.output_visible {
+            return;
+        }
         self.cursor_blink_last_activity = std::time::Instant::now();
         self.cursor_blink_paused = false;
         let epoch =
@@ -1058,14 +1118,15 @@ impl TerminalView {
         cx.notify();
     }
 
-    fn schedule_cursor_blink_tick(&self, epoch: u64, cx: &mut Context<Self>) {
+    fn schedule_cursor_blink_tick(&mut self, epoch: u64, cx: &mut Context<Self>) {
         let executor = cx.background_executor().clone();
-        cx.spawn(async move |this, cx| {
+        self.cursor_blink_tick = Some(cx.spawn(async move |this, cx| {
             executor.timer(Self::CURSOR_BLINK_INTERVAL).await;
             let _ = this.update(cx, |view, cx| {
-                if view.cursor_blink_epoch != epoch {
+                if !view.output_visible || view.cursor_blink_epoch != epoch {
                     return;
                 }
+                view.cursor_blink_tick = None;
                 if !view.cursor_should_blink() {
                     if !view.cursor_visible {
                         view.cursor_visible = true;
@@ -1088,8 +1149,7 @@ impl TerminalView {
                 view.schedule_cursor_blink_tick(epoch, cx);
                 cx.notify();
             });
-        })
-        .detach();
+        }));
     }
 
     pub fn cursor_visible(&self) -> bool {
@@ -1102,6 +1162,9 @@ impl TerminalView {
     /// 的并发，持续输出流仍近似逐帧——这里的下限才是风暴期的节流阀。
     fn schedule_output_frame(&mut self, cx: &mut Context<Self>) {
         if !self.output_visible {
+            if self.history_compaction.is_none() {
+                self.schedule_history_compaction(cx);
+            }
             return;
         }
         match output_frame_timing(self.last_output_frame.map(|at| at.elapsed())) {
@@ -1127,63 +1190,6 @@ impl TerminalView {
                 }));
             },
         }
-    }
-
-    fn on_bell(&mut self, cx: &mut Context<Self>) {
-        // Typed hooks own this agent's result and attention notifications.
-        // BEL carries neither success nor error metadata and must not add a
-        // second completion card or sound to each failed retry.
-        if self.agent_activity.hook_seen() {
-            return;
-        }
-        if !self.play_bell_cue(cx) {
-            return;
-        }
-        cx.emit(TerminalViewEvent::Notification(crate::notify::Notification::Bell {
-            program: self.running_program.clone(),
-        }));
-        cx.emit(TerminalViewEvent::Bell);
-        cx.notify();
-    }
-
-    /// Flash and/or beep according to the bell mode; false when the mode is `none`.
-    pub(crate) fn play_bell_cue(&mut self, cx: &mut Context<Self>) -> bool {
-        let mode = pebrel_settings::RuntimeSettings::load().bell;
-        if mode == pebrel_settings::BellModeName::None {
-            return false;
-        }
-        let audible_ok = if mode.audible() { Self::ring_audible() } else { false };
-        if mode.visual() || (mode.audible() && !audible_ok) {
-            self.flash_bell(cx);
-        }
-        true
-    }
-
-    #[cfg(test)]
-    pub(crate) fn bell_flash_generation(&self) -> u64 {
-        self.bell_flash_epoch
-    }
-
-    fn ring_audible() -> bool {
-        crate::platform::beep()
-    }
-
-    fn flash_bell(&mut self, cx: &mut Context<Self>) {
-        self.bell_flash = true;
-        self.bell_flash_epoch = self.bell_flash_epoch.wrapping_add(1);
-        let epoch = self.bell_flash_epoch;
-        cx.notify();
-        let executor = cx.background_executor().clone();
-        cx.spawn(async move |this, cx| {
-            executor.timer(std::time::Duration::from_millis(150)).await;
-            let _ = this.update(cx, |view, cx| {
-                if view.bell_flash_epoch == epoch {
-                    view.bell_flash = false;
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
     }
 
     /// 旧壳 `change_font_size`：一步 1 逻辑 px，钳 4–64。写盘后通知宿主
@@ -1266,6 +1272,10 @@ impl TerminalView {
         self.copy_on_select = copy_on_select;
         self.scrollbar_visibility = settings.scrollbar_visibility;
         self.default_cursor_style = default_cursor_style;
+        if !self.output_visible {
+            self.history_compaction = None;
+            self.schedule_history_compaction(cx);
+        }
         if let Some(session) = &self.session {
             let mut term = session.term.lock();
             term.set_default_cursor_style(default_cursor_style);

@@ -108,6 +108,7 @@ impl Fixture {
                 remote_forward_routes: std::sync::Arc::new(std::sync::Mutex::new(
                     std::collections::HashMap::new(),
                 )),
+                disconnect_reason: Default::default(),
                 known_hosts_path: Some(known_hosts),
             },
         )

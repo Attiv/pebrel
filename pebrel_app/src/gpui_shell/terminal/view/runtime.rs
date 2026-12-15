@@ -125,8 +125,10 @@ impl TerminalView {
         }
     }
 
-    pub(in crate::gpui_shell) fn ssh_host_glyph(&self) -> Option<SharedString> {
-        self.ssh_host_glyph.clone()
+    pub(in crate::gpui_shell) fn ssh_host_icon(
+        &self,
+    ) -> Option<&'static crate::display::ui::os_icons::OsIcon> {
+        self.ssh_host_icon
     }
 
     pub(in crate::gpui_shell) fn apply_ssh_host_icon(
@@ -137,10 +139,9 @@ impl TerminalView {
         if self.ssh_destination.is_none() {
             return;
         }
-        let glyph: SharedString =
-            crate::display::ui::os_icons::resolve(icon).glyph.to_string().into();
-        if self.ssh_host_glyph.as_ref() != Some(&glyph) {
-            self.ssh_host_glyph = Some(glyph);
+        let icon = crate::display::ui::os_icons::resolve(icon);
+        if self.ssh_host_icon.is_none_or(|old| old.id != icon.id) {
+            self.ssh_host_icon = Some(icon);
             cx.emit(TerminalViewEvent::HostIconChanged);
         }
     }
@@ -196,6 +197,7 @@ impl TerminalView {
     /// the primary edge; the cached-prompt path calls the same reset so the two
     /// lifecycle routes cannot drift apart.
     pub(super) fn clear_foreground_agent_state(&mut self, cx: &mut Context<Self>) -> bool {
+        let previous_identity = self.session_agent();
         if let Some(session) = &self.session {
             session.term.lock().set_redraw_anchor_enabled(false);
         }
@@ -234,6 +236,9 @@ impl TerminalView {
         self.suggest.pending_command_prompt = None;
         self.awaiting_input = false;
         self.sync_program_progress(cx);
+        if self.session_agent() != previous_identity {
+            cx.emit(TerminalViewEvent::SessionIdentityChanged);
+        }
         title_changed
     }
 

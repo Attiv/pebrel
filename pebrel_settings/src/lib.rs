@@ -106,7 +106,10 @@ impl RawSettings {
         Self {
             values: values
                 .into_iter()
-                .map(|(key, value)| (key.to_ascii_lowercase(), value))
+                .map(|(mut key, value)| {
+                    key.make_ascii_lowercase();
+                    (key, value)
+                })
                 .collect(),
         }
     }
@@ -122,10 +125,12 @@ impl RawSettings {
     }
 
     pub fn value(&self, key: &str) -> Option<&str> {
-        self.values
-            .get(&key.to_ascii_lowercase())
-            .map(String::as_str)
-            .filter(|value| !value.is_empty())
+        let value = if key.as_bytes().iter().any(u8::is_ascii_uppercase) {
+            self.values.get(&key.to_ascii_lowercase())
+        } else {
+            self.values.get(key)
+        }?;
+        (!value.is_empty()).then_some(value.as_str())
     }
 
     pub fn f32(&self, key: &str) -> Option<f32> {
@@ -134,10 +139,13 @@ impl RawSettings {
 
     /// `1/true/yes/on` → true；`0/false/no/off` → false；其余 `None`。
     pub fn bool_on(&self, key: &str) -> Option<bool> {
-        match self.value(key)?.to_ascii_lowercase().as_str() {
-            "1" | "true" | "yes" | "on" => Some(true),
-            "0" | "false" | "no" | "off" => Some(false),
-            _ => None,
+        let value = self.value(key)?;
+        if ["1", "true", "yes", "on"].iter().any(|s| value.eq_ignore_ascii_case(s)) {
+            Some(true)
+        } else if ["0", "false", "no", "off"].iter().any(|s| value.eq_ignore_ascii_case(s)) {
+            Some(false)
+        } else {
+            None
         }
     }
 }
