@@ -301,24 +301,24 @@ impl TerminalView {
         self.accepts_input() && !mods.shift && self.term_mode().intersects(TermMode::MOUSE_MODE)
     }
 
-    /// 把一次鼠标事件按当前协议（SGR/normal/UTF-8）编码上报给应用。
-    pub(super) fn send_mouse_report(
-        &mut self,
-        position: Point<Pixels>,
-        button: u8,
-        pressed: bool,
-        mods: &gpui::Modifiers,
-    ) {
-        if !self.accepts_input() {
+    /// Only unbuttoned motion reaches this path. The PTY can change tracking
+    /// or switch screens while the view maps the pointer to a grid cell.
+    fn send_hover_report(&mut self, point: TermPoint, generation: u64, mods: &gpui::Modifiers) {
+        let Some(session) = self.session.as_ref() else { return };
+        let term = session.term.lock();
+        if !self.accepts_input()
+            || term.mouse_input_generation() != generation
+            || !term.mode().contains(TermMode::MOUSE_MOTION)
+        {
             return;
         }
-        let (point, _) = self.grid_point(position);
-        self.last_report_point = Some(point);
-        let mode = self.term_mode();
         let mods =
             mouse_protocol::ReportMods { shift: mods.shift, alt: mods.alt, control: mods.control };
-        if let Some(bytes) = mouse_protocol::report(&mode, point, button, pressed, mods) {
+        if let Some(bytes) =
+            mouse_protocol::report(term.mode(), point, mouse_protocol::MOTION_ONLY, true, mods)
+        {
             self.write_bytes(bytes);
+            self.last_report_point = Some(point);
         }
     }
 
@@ -701,20 +701,18 @@ impl TerminalView {
             self.clear_link_hover(cx);
             // Held buttons are handled by their gesture owner in capture phase.
             // Hover reports require all-motion tracking; unchanged cells are skipped.
-            let mode = self.term_mode();
-            if !mode.contains(TermMode::MOUSE_MOTION) {
-                return;
-            }
+            let Some(session) = self.session.as_ref() else { return };
+            let generation = {
+                let term = session.term.lock();
+                if !term.mode().contains(TermMode::MOUSE_MOTION) {
+                    return;
+                }
+                term.mouse_input_generation()
+            };
             let (point, _) = self.grid_point(event.position);
-            if self.last_report_point == Some(point) {
-                return;
+            if self.last_report_point != Some(point) {
+                self.send_hover_report(point, generation, &event.modifiers);
             }
-            self.send_mouse_report(
-                event.position,
-                mouse_protocol::MOTION_ONLY,
-                true,
-                &event.modifiers,
-            );
             return;
         }
         self.update_link_hover(event.position, &event.modifiers, cx);
@@ -987,6 +985,13 @@ impl TerminalView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Only physical events own the gesture. Runtime scroll requests go
+        // straight to on_scroll_target and cannot suppress a user's next zoom.
+        let ctrl = event.modifiers.control && !event.modifiers.alt;
+        if self.wheel_zoom.suppress_tail(event.touch_phase, ctrl, std::time::Instant::now()) {
+            cx.stop_propagation();
+            return;
+        }
         self.on_scroll_target(event, false, window, cx);
     }
 

@@ -1253,6 +1253,8 @@ mod tests {
     mod windows {
         use super::*;
 
+        mod native_tab;
+
         #[test]
         fn escape_becomes_a_win32_record_carrying_its_real_char() {
             let bytes = encode(&keystroke("escape"), &TermMode::WIN32_INPUT_MODE)

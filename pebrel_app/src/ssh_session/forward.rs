@@ -97,32 +97,12 @@ impl PortForward {
 struct RemoteForward {
     local_port: u16,
     remote_port: u16,
-    session: SharedSession,
-    routes: super::RemoteForwardRoutes,
+    _listener: super::remote_forward::Listener,
 }
 
 impl Drop for LocalForward {
     fn drop(&mut self) {
         self.task.abort();
-    }
-}
-
-impl Drop for RemoteForward {
-    fn drop(&mut self) {
-        if let Ok(mut routes) = self.routes.lock() {
-            routes.remove(&self.remote_port);
-        }
-        let session = self.session.clone();
-        let remote_port = self.remote_port;
-        if let Ok(runtime) = super::runtime() {
-            runtime.spawn(async move {
-                if let Err(error) =
-                    session.cancel_tcpip_forward("127.0.0.1", u32::from(remote_port)).await
-                {
-                    log::debug!("SSH remote port-forward cancellation failed: {error}");
-                }
-            });
-        }
     }
 }
 
@@ -228,69 +208,9 @@ pub(super) async fn open_remote_forward_on(
     remote_port: u16,
     local_port: u16,
 ) -> Result<PortForward, ForwardError> {
-    {
-        let mut routes = acquired.remote_forward_routes.lock().map_err(|_| {
-            ForwardError::Fatal("SSH remote forwarding route table is poisoned".into())
-        })?;
-        if routes.contains_key(&remote_port) {
-            return Err(ForwardError::Conflict(remote_port));
-        }
-        routes.insert(remote_port, super::RemoteForwardRoute::Pending);
-    }
-    if let Err(error) = acquired.session.tcpip_forward("127.0.0.1", u32::from(remote_port)).await {
-        // Cleanup can fail independently of the server's reply. A refusal must
-        // not turn a poisoned internal route table into optional unavailability.
-        acquired
-            .remote_forward_routes
-            .lock()
-            .map_err(|_| {
-                ForwardError::Fatal("SSH remote forwarding route table is poisoned".into())
-            })?
-            .remove(&remote_port);
-        return Err(match error {
-            russh::Error::RequestDenied => ForwardError::Refused(error),
-            error => ForwardError::Fatal(error.into()),
-        });
-    }
-    if let Ok(mut routes) = acquired.remote_forward_routes.lock() {
-        routes.insert(remote_port, super::RemoteForwardRoute::Active(local_port));
-    } else {
-        let _ = acquired.session.cancel_tcpip_forward("127.0.0.1", u32::from(remote_port)).await;
-        return Err(ForwardError::Fatal("SSH remote forwarding route table is poisoned".into()));
-    }
-    Ok(PortForward::Remote(RemoteForward {
-        local_port,
-        remote_port,
-        session: acquired.session.clone(),
-        routes: acquired.remote_forward_routes.clone(),
-    }))
-}
-
-pub(super) async fn accept_remote_channel(
-    channel: russh::Channel<russh::client::Msg>,
-    local_port: Option<u16>,
-    reply: russh::client::ChannelOpenHandle,
-) {
-    let Some(local_port) = local_port else {
-        reply.reject(russh::ChannelOpenFailure::AdministrativelyProhibited).await;
-        return;
-    };
-    let local = match tokio::net::TcpStream::connect((Ipv4Addr::LOCALHOST, local_port)).await {
-        Ok(local) => local,
-        Err(error) => {
-            log::warn!("SSH remote port-forward target connection failed: {error}");
-            reply.reject(russh::ChannelOpenFailure::ConnectFailed).await;
-            return;
-        },
-    };
-    reply.accept().await;
-    tokio::spawn(async move {
-        let mut local = local;
-        let mut remote = channel.into_stream();
-        if let Err(error) = tokio::io::copy_bidirectional(&mut local, &mut remote).await {
-            log::debug!("SSH remote port-forward stream ended: {error}");
-        }
-    });
+    let spec = super::RemoteForwardSpec::loopback(remote_port, local_port);
+    let listener = super::remote_forward::Listener::open(acquired, &spec).await?;
+    Ok(PortForward::Remote(RemoteForward { local_port, remote_port, _listener: listener }))
 }
 
 #[cfg(test)]

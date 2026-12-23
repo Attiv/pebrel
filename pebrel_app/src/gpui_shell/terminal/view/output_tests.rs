@@ -21,12 +21,17 @@ fn ended_sessions_do_not_send_mouse_or_paste_protocol_input(cx: &mut TestAppCont
                 view.process_event(TermEvent::Exit, cx);
             }
             assert!(!view.mouse_mode_active(&gpui::Modifiers::default()));
-            view.send_mouse_report(
-                gpui::point(px(10.0), px(10.0)),
-                0,
-                true,
-                &gpui::Modifiers::default(),
+            view.begin_application_mouse(
+                &gpui::MouseDownEvent {
+                    position: gpui::point(px(10.0), px(10.0)),
+                    modifiers: gpui::Modifiers::default(),
+                    button: gpui::MouseButton::Left,
+                    click_count: 1,
+                    first_mouse: false,
+                },
+                cx,
             );
+            assert!(view.application_mouse.is_none());
             view.paste_now("ignored", cx);
             assert!(
                 receiver.try_recv().is_err(),

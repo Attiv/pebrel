@@ -9,7 +9,7 @@ use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use pebrel_terminal::event::{Event as TerminalEvent, WindowSize};
-use pebrel_terminal::event_loop::{Msg, StreamProcessor};
+use pebrel_terminal::event_loop::{Msg, StreamProcessor, grid_resize_target};
 use pebrel_terminal::sync::FairMutex;
 use pebrel_terminal::term::Term;
 use russh::{Channel, ChannelMsg, ChannelReadHalf, ChannelWriteHalf, client};
@@ -166,50 +166,48 @@ async fn ensure_configured_remote_forwards(
     let mut warning: Option<super::ForwardWarning> = None;
     let mut owners = acquired.remote_forward_owners.lock().await;
     for forward in &resolved.remote_forwards {
-        let key = (forward.remote_port, forward.local_port);
-        if owners.contains_key(&key) {
+        if owners.contains_key(forward) {
             continue;
         }
-        match super::forward::open_remote_forward_on(
-            acquired,
-            forward.remote_port,
-            forward.local_port,
-        )
-        .await
-        {
+        match super::remote_forward::Listener::open(acquired, forward).await {
             Ok(handle) => {
-                owners.insert(key, handle);
+                owners.insert(forward.clone(), handle);
             },
-            Err(error) => {
-                if !resolved.exit_on_forward_failure
-                    && let Some(reason) = error.optional_reason()
-                {
-                    log::warn!(
-                        "SSH configured RemoteForward {} -> localhost:{} unavailable: {error}",
-                        forward.remote_port,
-                        forward.local_port
-                    );
-                    if let Some(warning) = &mut warning {
-                        warning.failed_count += 1;
-                    } else {
-                        warning = Some(super::ForwardWarning {
-                            remote_port: forward.remote_port,
-                            local_port: forward.local_port,
-                            reason,
-                            failed_count: 1,
-                        });
-                    }
-                } else {
-                    return Err(io::Error::other(format!(
-                        "SSH RemoteForward {} -> localhost:{} failed: {error}",
-                        forward.remote_port, forward.local_port
-                    ))
-                    .into());
-                }
-            },
+            Err(error) => record_forward_failure(resolved, forward, error, &mut warning)?,
         }
     }
     Ok(warning)
+}
+
+pub(super) fn record_forward_failure(
+    resolved: &SshDestination,
+    forward: &super::RemoteForwardSpec,
+    error: super::forward::ForwardError,
+    warning: &mut Option<super::ForwardWarning>,
+) -> Result<(), SessionError> {
+    let remote_port = forward.bind_port;
+    let local_port = forward.target_port;
+    let host = if forward.target_host == "127.0.0.1" { "localhost" } else { &forward.target_host };
+    if !resolved.exit_on_forward_failure
+        && let Some(reason) = error.optional_reason()
+    {
+        log::warn!(
+            "SSH configured RemoteForward {remote_port} -> {host}:{local_port} unavailable: {error}"
+        );
+        let summary = warning.get_or_insert(super::ForwardWarning {
+            remote_port,
+            local_port,
+            reason,
+            failed_count: 0,
+        });
+        summary.failed_count += 1;
+        Ok(())
+    } else {
+        Err(io::Error::other(format!(
+            "SSH RemoteForward {remote_port} -> {host}:{local_port} failed: {error}"
+        ))
+        .into())
+    }
 }
 
 pub(super) async fn run<H: SshEventHost>(
@@ -251,9 +249,15 @@ pub(super) async fn run<H: SshEventHost>(
             &event_proxy,
         )
         .await?;
-        let warning = ensure_configured_remote_forwards(&route.destination, &acquired).await?;
-        let (_pane_connection_scope, connection) =
-            super::pane_connection::PaneConnectionScope::new(&acquired.session);
+        let (_listeners, warning) = if acquired.agent_forward.is_some() {
+            super::remote_forward::acquire_dedicated(&acquired, &route.destination).await?
+        } else {
+            (Vec::new(), ensure_configured_remote_forwards(&route.destination, &acquired).await?)
+        };
+        let (_pane_connection_scope, connection) = super::pane_connection::PaneConnectionScope::new(
+            &acquired.session,
+            channel.allows_auxiliary_channels,
+        );
         event_proxy.ssh_pane_connection(Some(connection));
         super::report_stage(Some(&event_proxy), SshStage::Ready);
         if let Some(warning) = warning {
@@ -332,6 +336,8 @@ pub(super) struct ShellChannel {
     reader: ChannelReadHalf,
     pending: VecDeque<ChannelMsg>,
     pending_bytes: usize,
+    // The shell, not an SFTP client or another owner of the transport, grants access.
+    agent_lease: Option<watch::Sender<()>>,
     allows_auxiliary_channels: bool,
     identity: Arc<std::sync::Mutex<Option<resume::PtyIdentity>>>,
     identity_input: Option<resume::IdentityInput>,
@@ -346,6 +352,7 @@ pub(super) fn own_channel(channel: Channel<client::Msg>) -> ShellChannel {
         reader,
         pending: VecDeque::new(),
         pending_bytes: 0,
+        agent_lease: None,
         allows_auxiliary_channels: false,
         identity: Default::default(),
         identity_input: None,
@@ -377,7 +384,21 @@ impl ShellChannel {
         }
     }
 
+    async fn request_agent(
+        &mut self,
+        acquired: &super::AcquiredSession,
+    ) -> Result<(), SessionError> {
+        if let Some(gate) = &acquired.agent_forward {
+            // OpenSSH sends this optional request without a reply. In particular,
+            // never consume a shell/exec acknowledgement as a forwarding response.
+            self.agent_forward(false).await?;
+            self.agent_lease = Some(gate.enable());
+        }
+        Ok(())
+    }
+
     pub(super) async fn finish(&mut self) -> Result<(), SessionError> {
+        self.agent_lease.take();
         if let Some(channel) = &self.channel {
             // Retain ownership across await: cancellation still runs close-on-drop.
             network("channel close", channel.close()).await?;
@@ -412,12 +433,27 @@ async fn connect_shell<H: SshEventHost>(
     progress: &H,
 ) -> Result<(super::AcquiredSession, ShellChannel, String), SessionError> {
     let key = route.pool_key();
-    let fresh = || super::fresh_route(route, Some(progress), false, true, key.clone());
-    let first = match super::pool::cached(&key).await {
-        Some(cached) => cached,
-        None => fresh().await?,
+    // Agent channels carry no originating PTY id. Only this interactive path
+    // creates a gate; give each new transport its own, including retries.
+    let dedicated = route.destination.forward_agent;
+    let fresh = || {
+        super::fresh_route(
+            route,
+            Some(progress),
+            false,
+            true,
+            key.clone(),
+            dedicated.then(super::agent_forward::Gate::default),
+        )
     };
-    let (acquired, channel, token) =
+    let first = if dedicated {
+        fresh().await?
+    } else if let Some(cached) = super::pool::cached_for_shell(&key).await {
+        cached
+    } else {
+        fresh().await?
+    };
+    let (mut acquired, channel, token) =
         match open_shell(&first, size, remote_cwd, target, progress).await {
             Ok((channel, token)) => (first, channel, token),
             Err(error) => {
@@ -443,9 +479,9 @@ async fn connect_shell<H: SshEventHost>(
                 (replacement, channel, token)
             },
         };
-    if !acquired.reused && channel.allows_auxiliary_channels {
+    if !dedicated && !acquired.reused && channel.allows_auxiliary_channels {
         // An already open shell keeps its own transport if another pane won publication.
-        let _ = super::pool::publish(&acquired, &route.destination.original).await;
+        super::pool::publish_for_shell(&mut acquired, &route.destination.original).await;
     }
     Ok((acquired, channel, token))
 }
@@ -476,7 +512,7 @@ async fn open_shell_with_budget<H: SshEventHost>(
     let result = network_with_budget(
         "shell channel",
         budget,
-        open_shell_channel(&acquired.session, size, remote_cwd, target, probe),
+        open_shell_channel(acquired, size, remote_cwd, target, probe),
     )
     .await;
     if result.is_ok() {
@@ -486,12 +522,13 @@ async fn open_shell_with_budget<H: SshEventHost>(
 }
 
 async fn open_shell_channel(
-    session: &SharedSession,
+    acquired: &super::AcquiredSession,
     size: WindowSize,
     remote_cwd: Option<&str>,
     target: Option<&ResumeTarget>,
     probe: bool,
 ) -> Result<(ShellChannel, String), SessionError> {
+    let session = &acquired.session;
     let hook_token = super::remote_hook_token()?;
     // Gateways which grant only one session must give it to the user's shell.
     let mut channel = open_pty(session, size).await?;
@@ -500,6 +537,18 @@ async fn open_shell_channel(
     } else {
         resume::ShellCapability::SingleChannel
     };
+    // A reused pooled transport already proved multi-channel support; a ChannelOpenFailure
+    // here means the server hit MaxSessions, so spill onto a fresh transport instead of
+    // silently downgrading the new pane to SingleChannel (#1287).
+    if acquired.reused && capability == resume::ShellCapability::SingleChannel {
+        let _ = channel.finish().await;
+        super::pool::mark_saturated(session).await;
+        return Err(io::Error::new(
+            io::ErrorKind::ResourceBusy,
+            "pooled SSH transport reached its server session limit",
+        )
+        .into());
+    }
     let posix = capability == resume::ShellCapability::Posix;
     let integration =
         if posix { super::integration::prepare(session, &hook_token).await } else { None };
@@ -510,6 +559,7 @@ async fn open_shell_channel(
             target,
             remote_cwd,
         );
+        channel.request_agent(acquired).await?;
         match super::integration::start(&mut channel, &command).await {
             Ok(()) => {
                 channel.allows_auxiliary_channels = true;
@@ -530,6 +580,7 @@ async fn open_shell_channel(
         channel.set_env(false, "NEBULA_REMOTE_HOOK_TOKEN", hook_token.clone()).await?;
         let _ = channel.set_env(false, "NEBULA_PANE_REMOTE", "1").await;
     }
+    channel.request_agent(acquired).await?;
     channel.request_shell(true).await?;
     wait_request_success(&mut channel, "shell").await?;
     if let Some(command) = super::initial_remote_cd_command(remote_cwd) {
@@ -603,7 +654,8 @@ async fn pump<H: SshEventHost>(
     let mut stream = StreamProcessor::default();
     stream.resize(initial_size);
     stream.set_remote_hook_token(hook_token);
-    let result = pump_stream(channel, &mut stream, terminal, event_proxy, input).await;
+    let result =
+        pump_stream(channel, &mut stream, initial_size, terminal, event_proxy, input).await;
     if let Some(filter) = &mut channel.identity_input {
         let trailing = filter.finish();
         if !trailing.is_empty() {
@@ -620,9 +672,25 @@ async fn pump<H: SshEventHost>(
     result
 }
 
+fn resize_grid<H: SshEventHost>(
+    terminal: &FairMutex<Term<H>>,
+    stream: &mut StreamProcessor,
+    event_proxy: &H,
+    pty_size: WindowSize,
+    preview: Option<WindowSize>,
+) {
+    let mut term = terminal.lock();
+    let Some(size) = grid_resize_target(&term, pty_size, preview) else { return };
+    term.resize(size);
+    drop(term);
+    stream.resize(size);
+    event_proxy.send_event(TerminalEvent::Wakeup);
+}
+
 async fn pump_stream<H: SshEventHost>(
     channel: &mut ShellChannel,
     stream: &mut StreamProcessor,
+    mut pty_size: WindowSize,
     terminal: &FairMutex<Term<H>>,
     event_proxy: &H,
     input: &mut mpsc::UnboundedReceiver<Msg>,
@@ -654,13 +722,8 @@ async fn pump_stream<H: SshEventHost>(
                     }));
                 },
                 Some(Msg::Resize(size)) => {
-                    // SSH has no local EventLoop to apply the grid half of a
-                    // resize. Keep the terminal model in lockstep with the
-                    // stream and the remote PTY, just as the local event loop
-                    // does before calling ResizePseudoConsole.
-                    terminal.lock().resize(size);
-                    stream.resize(size);
-                    event_proxy.send_event(TerminalEvent::Wakeup);
+                    pty_size = size;
+                    resize_grid(terminal, stream, event_proxy, pty_size, None);
                     let writer = writer.clone();
                     writing = Some(Box::pin(async move {
                         network("channel resize", writer.window_change(
@@ -671,9 +734,7 @@ async fn pump_stream<H: SshEventHost>(
                     }));
                 },
                 Some(Msg::ResizeGrid(size)) => {
-                    terminal.lock().resize(size);
-                    stream.resize(size);
-                    event_proxy.send_event(TerminalEvent::Wakeup);
+                    resize_grid(terminal, stream, event_proxy, pty_size, Some(size));
                 },
                 Some(Msg::CellMetrics(size)) => stream.resize(size),
                 Some(Msg::Shutdown) | None => return Ok(()),

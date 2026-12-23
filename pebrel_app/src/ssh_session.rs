@@ -3,7 +3,6 @@
 //! 远端 Pane 不创建本地伪终端，但继续使用统一的输入、缩放和关闭消息协议，
 //! 从而让渲染与键盘处理保持传输层无关。
 
-use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -22,9 +21,11 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 #[cfg(feature = "legacy-shell")]
 use crate::event::EventProxy;
+use crate::platform::tcp::AddressFamily;
 use crate::proxy_test::{ProxyTestFailure, ProxyTestOutcome, ProxyTestResult, ProxyTestRoute};
 
 mod agent;
+mod agent_forward;
 mod auth;
 #[cfg(test)]
 use auth::{
@@ -34,9 +35,6 @@ use auth::{
 use auth::{attach_disconnect_reason, authenticate, rsa_hash_for, test_authenticate};
 pub(crate) mod completion;
 mod config;
-#[cfg(test)]
-use config::parse_remote_forward;
-pub(crate) use config::parse_resolved_config;
 mod exec;
 mod forward;
 mod host_key;
@@ -45,10 +43,14 @@ mod lifecycle;
 mod pane_connection;
 mod pool;
 mod probe;
+mod remote_forward;
 mod remote_os;
 mod resume;
 mod route;
 mod sftp;
+#[cfg(test)]
+use config::parse_remote_forward;
+pub(crate) use config::parse_resolved_config;
 pub use forward::{ForwardFailureReason, ForwardWarning};
 pub(crate) use forward::{LocalForward, PortForward, open_local_forward, open_remote_forward};
 pub(crate) use integration::setup_cli as setup_ai_cli;
@@ -58,6 +60,7 @@ use pool::PooledSession;
 use pool::{connection_pool, evict_pooled_session};
 use probe::parse_host_port;
 pub(crate) use probe::{ssh_config_probe_args, ssh_config_probe_target};
+use remote_forward::RemoteForwardSpec;
 pub use resume::{ResumeTarget, TmuxActivity};
 use route::{ResolvedRoute, RouteTransport};
 
@@ -74,19 +77,14 @@ pub(crate) fn terminal_config(
 type SessionError = Box<dyn std::error::Error + Send + Sync>;
 type ClientSession = client::Handle<ClientHandler>;
 type SharedSession = Arc<ClientSession>;
-type RemoteForwardRoutes = Arc<std::sync::Mutex<HashMap<u16, RemoteForwardRoute>>>;
-type RemoteForwardOwners = Arc<tokio::sync::Mutex<HashMap<(u16, u16), PortForward>>>;
+type RemoteForwardRoutes = Arc<remote_forward::RemoteForwardTable>;
+type RemoteForwardOwners =
+    Arc<tokio::sync::Mutex<HashMap<RemoteForwardSpec, remote_forward::Listener>>>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct RemoteForwardSpec {
-    remote_port: u16,
-    local_port: u16,
-}
-
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone)]
 enum RemoteForwardRoute {
     Pending,
-    Active(u16),
+    Active(String, u16),
 }
 
 struct AcquiredSession {
@@ -96,13 +94,15 @@ struct AcquiredSession {
     remote_forward_owners: RemoteForwardOwners,
     reused: bool,
     jump_sessions: Vec<SharedSession>,
+    lease: Option<pool::ShellLease>,
+    agent_forward: Option<agent_forward::Gate>,
 }
 
 struct OpenedTransport {
     session: ClientSession,
-    remote_forward_routes: RemoteForwardRoutes,
     jump_sessions: Vec<SharedSession>,
     disconnect_reason: Arc<Mutex<Option<String>>>,
+    remote_forwards: Arc<remote_forward::RemoteForwardTable>,
 }
 
 /// 直连 SSH 会话的宿主回调抽象：终端事件泵（[`EventListener`]）+ 连接
@@ -206,12 +206,14 @@ pub struct SshDestination {
     pub user: String,
     pub host: String,
     pub port: u16,
+    address_family: AddressFamily,
+    forward_agent: bool,
     identity_files: Vec<PathBuf>,
     proxy_jump: Option<String>,
-    remote_forwards: Vec<RemoteForwardSpec>,
     exit_on_forward_failure: bool,
     proxy_command: Option<config::ProxyCommand>,
     auth_config: config::SshAuthConfig,
+    pub(crate) remote_forwards: Vec<remote_forward::RemoteForwardSpec>,
 }
 
 impl SshDestination {
@@ -236,12 +238,14 @@ impl SshDestination {
             user: user.to_owned(),
             host,
             port,
+            address_family: AddressFamily::Any,
+            forward_agent: false,
             identity_files: Vec::new(),
             proxy_jump: None,
-            remote_forwards: Vec::new(),
             exit_on_forward_failure: false,
             proxy_command: None,
             auth_config: config::SshAuthConfig::default(),
+            remote_forwards: Vec::new(),
         })
     }
 
@@ -306,12 +310,14 @@ impl SshDestination {
             user,
             host,
             port,
+            address_family: AddressFamily::Any,
+            forward_agent: false,
             identity_files: default_identity_files(),
             proxy_jump: None,
-            remote_forwards: Vec::new(),
             exit_on_forward_failure: false,
             proxy_command: None,
             auth_config: config::SshAuthConfig::default(),
+            remote_forwards: Vec::new(),
         })
     }
 
@@ -384,8 +390,10 @@ struct ClientHandler {
     port: u16,
     allow_prompt: bool,
     handshake: lifecycle::Handshake,
-    remote_forward_routes: RemoteForwardRoutes,
     disconnect_reason: Arc<Mutex<Option<String>>>,
+    remote_forwards: Arc<remote_forward::RemoteForwardTable>,
+    remote_forward_tasks: tokio::task::JoinSet<()>,
+    agent_forward: Option<agent_forward::Channels>,
     #[cfg(test)]
     known_hosts_path: Option<PathBuf>,
 }
@@ -448,25 +456,40 @@ impl client::Handler for ClientHandler {
         }
     }
 
+    async fn server_channel_open_agent_forward(
+        &mut self,
+        channel: russh::Channel<client::Msg>,
+        reply: client::ChannelOpenHandle,
+        _session: &mut client::Session,
+    ) -> Result<(), Self::Error> {
+        if let Some(forwarding) = &mut self.agent_forward {
+            forwarding.open(channel, reply);
+        }
+        // A dropped russh channel-open handle refuses the request without
+        // waiting on the event loop that is calling this handler.
+        Ok(())
+    }
+
     async fn server_channel_open_forwarded_tcpip(
         &mut self,
         channel: russh::Channel<client::Msg>,
-        _connected_address: &str,
+        connected_address: &str,
         connected_port: u32,
         _originator_address: &str,
         _originator_port: u32,
         reply: client::ChannelOpenHandle,
         _session: &mut client::Session,
     ) -> Result<(), Self::Error> {
-        let local_port = u16::try_from(connected_port).ok().and_then(|remote_port| {
-            self.remote_forward_routes.lock().ok().and_then(|routes| {
-                match routes.get(&remote_port) {
-                    Some(RemoteForwardRoute::Active(local_port)) => Some(*local_port),
-                    Some(RemoteForwardRoute::Pending) | None => None,
-                }
-            })
-        });
-        forward::accept_remote_channel(channel, local_port, reply).await;
+        let (table, tasks) = (&self.remote_forwards, &mut self.remote_forward_tasks);
+        remote_forward::handle_channel(
+            table,
+            tasks,
+            channel,
+            connected_address,
+            connected_port,
+            reply,
+        )
+        .await;
         Ok(())
     }
 
@@ -476,6 +499,9 @@ impl client::Handler for ClientHandler {
         &mut self,
         reason: client::DisconnectReason<Self::Error>,
     ) -> Result<(), Self::Error> {
+        self.agent_forward.take();
+        self.remote_forward_tasks.abort_all();
+        self.remote_forwards.clear();
         match reason {
             client::DisconnectReason::ReceivedDisconnect(info) => {
                 info!("SSH 连接 {}:{} 已关闭: {info:?}", self.host, self.port);
@@ -632,7 +658,9 @@ async fn authenticated_route<H: SshEventHost>(
     if !unattended && let Some(cached) = pool::cached(&key).await {
         return Ok(cached);
     }
-    let fresh = fresh_route(route, progress, unattended, allow_host_key_prompt, key).await?;
+    // File, jump and management connections never own a forwarding capability,
+    // even for an alias whose interactive shells explicitly opt in.
+    let fresh = fresh_route(route, progress, unattended, allow_host_key_prompt, key, None).await?;
     if !unattended && let Some(cached) = pool::publish(&fresh, &route.destination.original).await {
         return Ok(cached);
     }
@@ -645,6 +673,7 @@ async fn fresh_route<H: SshEventHost>(
     unattended: bool,
     allow_host_key_prompt: bool,
     key: String,
+    agent_forward: Option<agent_forward::Gate>,
 ) -> Result<AcquiredSession, SessionError> {
     // Same budget as the managed OpenSSH launch. 15 s × 3 ended idle panes
     // after one minute of server silence that OpenSSH survives (#816).
@@ -655,7 +684,9 @@ async fn fresh_route<H: SshEventHost>(
         ..Default::default()
     });
     report_stage(progress, SshStage::Connect);
-    let mut transport = open_transport(route, config, unattended, allow_host_key_prompt).await?;
+    let mut transport =
+        open_transport(route, config, unattended, allow_host_key_prompt, agent_forward.as_ref())
+            .await?;
     report_stage(progress, SshStage::Authenticate);
     if unattended {
         let request = SshTestRequest {
@@ -676,14 +707,15 @@ async fn fresh_route<H: SshEventHost>(
             .map_err(|err| attach_disconnect_reason(err, &transport.disconnect_reason))?;
     }
 
-    let remote_forward_routes = transport.remote_forward_routes;
     Ok(AcquiredSession {
         key,
         session: Arc::new(transport.session),
-        remote_forward_routes,
-        remote_forward_owners: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
+        remote_forward_routes: transport.remote_forwards,
+        remote_forward_owners: Default::default(),
         reused: false,
         jump_sessions: transport.jump_sessions,
+        lease: None,
+        agent_forward,
     })
 }
 
@@ -700,18 +732,21 @@ async fn open_transport(
     config: Arc<client::Config>,
     unattended: bool,
     allow_host_key_prompt: bool,
+    agent_forward: Option<&agent_forward::Gate>,
 ) -> Result<OpenedTransport, SessionError> {
     let destination = &route.destination;
     let handshake = lifecycle::Handshake::default();
-    let remote_forward_routes = Arc::new(std::sync::Mutex::new(HashMap::new()));
     let disconnect_reason = Arc::new(Mutex::new(None));
+    let remote_forwards = Arc::new(remote_forward::RemoteForwardTable::default());
     let handler = ClientHandler {
+        agent_forward: agent_forward.map(agent_forward::Channels::new),
         host: destination.host.clone(),
         port: destination.port,
         allow_prompt: allow_host_key_prompt,
         handshake: handshake.clone(),
-        remote_forward_routes: remote_forward_routes.clone(),
         disconnect_reason: disconnect_reason.clone(),
+        remote_forwards: remote_forwards.clone(),
+        remote_forward_tasks: tokio::task::JoinSet::new(),
         #[cfg(test)]
         known_hosts_path: route.known_hosts_path.clone(),
     };
@@ -781,14 +816,18 @@ async fn open_transport(
         RouteTransport::Direct => {
             let stream = lifecycle::network(
                 "TCP connection",
-                crate::platform::tcp::connect(&destination.host, destination.port),
+                crate::platform::tcp::connect_with_family(
+                    &destination.host,
+                    destination.port,
+                    destination.address_family,
+                ),
             )
             .await?;
             stream.set_nodelay(true)?;
             handshake.connect(client::connect_stream(config, stream, handler)).await?
         },
     };
-    Ok(OpenedTransport { session, remote_forward_routes, jump_sessions, disconnect_reason })
+    Ok(OpenedTransport { session, jump_sessions, disconnect_reason, remote_forwards })
 }
 
 /// 在目标主机上跑一条命令并收集它的标准输出，脚本经标准输入送入。
@@ -1250,7 +1289,7 @@ async fn test_connect(route: &ResolvedRoute, request: &SshTestRequest) -> Result
         keepalive_max: 3,
         ..Default::default()
     });
-    let mut transport = open_transport(route, config, true, true).await?;
+    let mut transport = open_transport(route, config, true, true, None).await?;
     test_authenticate(&mut transport.session, &route.destination, request)
         .await
         .map_err(|err| attach_disconnect_reason(err, &transport.disconnect_reason))

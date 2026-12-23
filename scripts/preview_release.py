@@ -49,8 +49,12 @@ def verify_binary_freshness(binary: Path, repo: Path) -> None:
 
 def validate_evidence(
     directory: Path, commit: str, *, windows_arm64: bool = False, include_linux: bool = True,
-    macos_architectures: tuple[str, ...] = ("aarch64", "x86_64"),
+    development: bool = False, macos_architectures: tuple[str, ...] = ("aarch64", "x86_64"),
 ) -> None:
+    if development:
+        if windows_arm64 or not include_linux or macos_architectures != ("aarch64", "x86_64"):
+            raise ManifestError("development checks cannot override the stable evidence scope")
+        macos_architectures = ("aarch64",)
     if (not macos_architectures or len(set(macos_architectures)) != len(macos_architectures)
             or any(architecture not in {"aarch64", "x86_64"} for architecture in macos_architectures)):
         raise ManifestError("invalid macOS conformance architecture scope")
@@ -223,8 +227,10 @@ def _check_magic(path: Path) -> None:
         raise ManifestError(f"DMG has no UDIF trailer: {path.name}")
 
 
-def validate_assets(directory: Path, version: str, preview_id: str) -> list[Path]:
+def validate_assets(directory: Path, version: str, preview_id: str, *, development: bool = False) -> list[Path]:
     expected = set(expected_asset_names(version, preview_id))
+    if development:
+        expected.remove(f'Pebrel-v{asset_version(version, preview_id)}-macos-x86_64.dmg')
     generated = {"SHA256SUMS", "PREVIEW_NOTES.md"}
     if not directory.is_dir():
         raise ManifestError(f"asset directory does not exist: {directory}")
@@ -366,6 +372,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--check-reviewed-notes", action="store_true")
     parser.add_argument("--use-reviewed-notes", action="store_true")
     parser.add_argument("--evidence-dir", type=Path)
+    parser.add_argument("--development-check", action="store_true",
+                        help="check a non-publishable main push without an Intel Mac package")
     parser.add_argument("--macos-signing", choices=("adhoc", "developer-id"), default="adhoc")
     parser.add_argument("--verify-release", type=Path)
     parser.add_argument("--tag-commit")
@@ -375,6 +383,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
+        if args.development_check and (
+            os.environ.get('GITHUB_EVENT_NAME') != 'push' or os.environ.get('GITHUB_REF') != 'refs/heads/main'
+            or not args.evidence_dir or args.write_notes or args.check_reviewed_notes
+            or args.use_reviewed_notes or args.verify_release or args.print_package_version or args.check_binary
+        ):
+            raise ManifestError('development checks require a non-publishing main push and native evidence')
         if args.print_package_version:
             print(read_cargo_package_version(args.print_package_version.resolve()))
             return 0
@@ -392,12 +406,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.evidence_dir:
             if not args.commit:
                 raise ManifestError("--evidence-dir requires --commit")
-            validate_evidence(args.evidence_dir.resolve(), args.commit)
+            validate_evidence(args.evidence_dir.resolve(), args.commit, development=args.development_check)
         if args.directory is None or not args.version or not args.preview_id:
             raise ManifestError(
                 "asset validation requires directory, --version, and --preview-id"
             )
-        assets = validate_assets(args.directory.resolve(), args.version, args.preview_id)
+        assets = validate_assets(args.directory.resolve(), args.version, args.preview_id,
+                                 development=args.development_check)
         if args.verify_release:
             if not args.commit or not args.tag_commit:
                 raise ManifestError("--verify-release requires --commit and --tag-commit")

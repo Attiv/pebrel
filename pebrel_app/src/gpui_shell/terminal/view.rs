@@ -45,6 +45,7 @@ mod startup_command;
 pub(super) mod startup_tests;
 mod tab_identity;
 mod typography;
+mod wheel_zoom;
 
 pub use broadcast::TerminalInput;
 pub use runtime::InputOrigin;
@@ -418,6 +419,8 @@ pub struct TerminalView {
     pub(crate) port_forwards: Vec<crate::ssh_session::PortForward>,
     pub(crate) port_forward_task: Option<gpui::Task<()>>,
     ssh_label: Option<String>,
+    /// Cached host name for the outer SSH connection typed into a local pane.
+    manual_ssh_label: Option<tab_identity::ManualSshLabel>,
     /// 创建本地 PTY 时冻结的受控环境，供独立 `pane.exec` child 复用。
     pub(crate) exec_context: Option<crate::runtime_exec::PaneExecContext>,
     /// SSH 连接阶段（业务层上报）：Ready 前画连接横幅，Failed 驻留错误。
@@ -484,6 +487,7 @@ pub struct TerminalView {
     /// Invalidates older settle timers when a newer layout observation wins.
     resize_epoch: u64,
     scroll_px: f32,
+    wheel_zoom: wheel_zoom::WheelZoom,
     selecting: bool,
     /// 拖选越界后的自动回滚 tick 世代：停止或重开一轮就 +1，让在途的旧
     /// 定时器链自行失效（同 `cursor_blink_epoch` 的模式）。
@@ -549,6 +553,7 @@ pub struct TerminalView {
     editor_query_task: Option<gpui::Task<()>>,
     ghost_enabled: bool,
     completion_style: crate::display::CompletionStyle,
+    inline_shell_tab: bool,
     /// BEL 后暂停侧栏转圈，直到用户再往 PTY 打字（旧壳 `awaiting_input`）。
     awaiting_input: bool,
     /// 上一条命令的退出码非 0（OSC 133;D 报的）。下一条命令起跑即作废
@@ -643,6 +648,7 @@ impl TerminalView {
                 self.cursor_blink_tick = None;
                 self.cursor_visible = true;
                 self.output_trailing_frame = None;
+                self.native_results.prune_hidden(cx);
                 self.schedule_history_compaction(cx);
                 // 隐藏即输出帧时间线的终结：恢复可见后的第一批输出按「无上一
                 // 帧」立即渲染。不清的话，快速翻转（隐藏不足 8ms）会让恢复后
@@ -949,6 +955,9 @@ impl TerminalView {
                 }
                 self.suggest.completion_shell_report(&name, &value);
                 self.observe_sleep_readiness(&name, &value);
+                if self.refresh_manual_ssh_label() {
+                    cx.emit(TerminalViewEvent::TitleChanged);
+                }
                 self.native_clipboard.observe(&name, &value);
                 self.observe_shell_pointer(&name, &value, cx);
                 self.handle_completion_editor_report(&name, &value, cx);
@@ -1162,6 +1171,7 @@ impl TerminalView {
     /// 的并发，持续输出流仍近似逐帧——这里的下限才是风暴期的节流阀。
     fn schedule_output_frame(&mut self, cx: &mut Context<Self>) {
         if !self.output_visible {
+            self.native_results.prune_hidden(cx);
             if self.history_compaction.is_none() {
                 self.schedule_history_compaction(cx);
             }
@@ -1237,6 +1247,7 @@ impl TerminalView {
         let cursor_style_changed = self.default_cursor_style != default_cursor_style;
         self.ghost_enabled = settings.ghost;
         self.completion_style = settings.completion_style;
+        self.inline_shell_tab = settings.inline_shell_tab;
         // 样式/开关热切换即作废当前提示：缓存键留着会挡住新样式的首次重算。
         self.suggestion_task = None;
         self.suggest.clear_completion_hints();
@@ -1371,6 +1382,11 @@ impl TerminalView {
     }
 
     fn paste_now(&mut self, text: &str, cx: &mut Context<Self>) {
+        // A held pane can outlive its session while paste confirmation is open.
+        // Reject the stale action before updating the input mirror or broadcasting.
+        if self.session.is_none() || self.exited.is_some() {
+            return;
+        }
         self.paste_now_impl(text, true, cx);
     }
 
@@ -1602,8 +1618,7 @@ impl TerminalView {
         }
     }
 
-    /// 截住组件 Root 的 Tab 焦点遍历后回灌既有终端按键路径；有补齐时只接受补齐，
-    /// 否则仍由原编码器发送 Tab，避免产生第二套按键语义。
+    /// 将组件 Root 的 Tab 焦点遍历回灌终端按键路径，未被补全接管时走当前协议编码。
     fn dispatch_terminal_tab(&mut self, shift: bool, window: &mut Window, cx: &mut Context<Self>) {
         let mut modifiers = gpui::Modifiers::default();
         modifiers.shift = shift;
@@ -1725,6 +1740,10 @@ impl gpui::EntityInputHandler for TerminalView {
         cx: &mut Context<Self>,
     ) {
         if self.answer_reader.is_some() || !self.focus_handle.is_focused(window) {
+            // 焦点切换后才到达的提交仍结束本次组合，但不能写入旧 PTY。
+            if self.marked_text.is_some() {
+                self.unmark_text(window, cx);
+            }
             return;
         }
         // An input method that owns printable keys commits `r` here instead of
@@ -1756,13 +1775,17 @@ impl gpui::EntityInputHandler for TerminalView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 空预编辑与 unmark 一样是取消信号，不能被焦点检查丢弃。
+        if new_text.is_empty() {
+            self.unmark_text(window, cx);
+            return;
+        }
         if self.answer_reader.is_some() || !self.focus_handle.is_focused(window) {
             return;
         }
         self.invalidate_ai_prediction();
-        let marked_text = if new_text.is_empty() { None } else { Some(new_text.to_string()) };
-        if self.marked_text != marked_text {
-            self.marked_text = marked_text;
+        if self.marked_text.as_deref() != Some(new_text) {
+            self.marked_text = Some(new_text.to_owned());
             self.restart_cursor_blink(cx);
         } else {
             cx.notify();

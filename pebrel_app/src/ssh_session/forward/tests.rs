@@ -105,10 +105,12 @@ impl Fixture {
                 port: 22,
                 allow_prompt: false,
                 handshake: super::super::lifecycle::Handshake::default(),
-                remote_forward_routes: std::sync::Arc::new(std::sync::Mutex::new(
-                    std::collections::HashMap::new(),
-                )),
                 disconnect_reason: Default::default(),
+                remote_forwards: Arc::new(
+                    super::super::remote_forward::RemoteForwardTable::default(),
+                ),
+                agent_forward: None,
+                remote_forward_tasks: JoinSet::new(),
                 known_hosts_path: Some(known_hosts),
             },
         )

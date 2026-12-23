@@ -44,6 +44,7 @@ pub fn ui_value_kind(key: &str) -> Option<UiValueKind> {
         | "static_tab_titles"
         | "powerline"
         | "ghost"
+        | "inline_shell_tab"
         | "prompt_suggestions_enabled"
         | "command_ai_prediction_enabled"
         | "cjk_bold_regular"

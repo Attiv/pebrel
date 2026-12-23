@@ -358,9 +358,12 @@ impl TerminalView {
             },
         };
 
-        let (ghost_enabled, completion_style) = match cx.try_global::<Settings>() {
-            Some(settings) => (settings.ghost, settings.completion_style),
-            None => (true, Default::default()),
+        let (ghost_enabled, completion_style, inline_shell_tab) = match cx.try_global::<Settings>()
+        {
+            Some(settings) => {
+                (settings.ghost, settings.completion_style, settings.inline_shell_tab)
+            },
+            None => (true, Default::default(), false),
         };
 
         let focus_handle = cx.focus_handle();
@@ -479,6 +482,7 @@ impl TerminalView {
             port_forwards: Vec::new(),
             port_forward_task: None,
             ssh_label: None,
+            manual_ssh_label: None,
             exec_context,
             ssh_stage: None,
             ssh_retry_pending: false,
@@ -514,6 +518,7 @@ impl TerminalView {
             structural_resize: false,
             resize_epoch: 0,
             scroll_px: 0.0,
+            wheel_zoom: Default::default(),
             selecting: false,
             selection_scroll_epoch: 0,
             selection_scroll_active: false,
@@ -560,6 +565,7 @@ impl TerminalView {
             completion_viewport: super::super::completion_viewport::CompletionViewport::default(),
             ghost_enabled,
             completion_style,
+            inline_shell_tab,
             awaiting_input: false,
             last_command_failed: false,
             completed_at: None,

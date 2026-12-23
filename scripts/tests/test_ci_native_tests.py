@@ -76,6 +76,10 @@ class NativeSuiteTests(unittest.TestCase):
         self.assertIsNotNone(push)
         self.assertIn("branches: [main]", push.group(1))
         self.assertIn("paths:", push.group(1))
+        self.assertIn("preview_macos_matrix(os.environ['GITHUB_EVENT_NAME'])", workflow)
+        self.assertIn("include: ${{ fromJSON(needs.prepare.outputs.macos_matrix) }}", workflow)
+        self.assertIn('if [[ "$GITHUB_EVENT_NAME" == push ]]; then\n            notes_args=(--development-check)', workflow)
+        self.assertNotIn('runner: macos-26-intel', workflow)
         # Packaging still needs explicit dispatch to create a public release.
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.publish == true", workflow)
         stable = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
@@ -189,6 +193,7 @@ class NativeSuiteTests(unittest.TestCase):
                           " or test(=gpui_shell::settings_pane::tests::automatic_command_output_switch_is_searchable_and_persists)"
                           " or test(environment_refresh_switch_is_searchable_and_persists)"
                           " or test(pasted_proxy_scheme_updates_the_visible_protocol_and_saved_url)"
+                          " or test(=gpui_shell::settings_pane::tests::custom_proxy_bypass_list_persists_and_clears)"
                           " or test(capsule_uses_inset_thumb_full_hit_targets_and_keyboard_selection)"
                           " or test(completion_capsules_keep_all_chinese_choices_at_large_font_size)"
                           " or test(font_size_click_input_commits_cancels_and_bounds_values)"
@@ -210,7 +215,8 @@ class NativeSuiteTests(unittest.TestCase):
                           " or test(=gpui_shell::settings_pane::providers::interaction_tests::api_key_and_json_edits_stay_in_sync_without_recursive_updates)"
                           " or test(=gpui_shell::settings_pane::providers::commands::interaction_tests::command_ai_save_switch_and_clear_use_rendered_controls)"
                           " or test(=gpui_shell::workspace::windowing::elevated_launch::tests::elevated_hold_is_scoped_to_each_forwarded_pane)"
-                          " or test(=gpui_shell::workspace::windowing::startup::startup_tests::cli_hold_reaches_the_initial_pane_after_successful_exit)",
+                          " or test(=gpui_shell::workspace::windowing::startup::startup_tests::cli_hold_reaches_the_initial_pane_after_successful_exit)"
+                          " or test(=gpui_shell::settings_pane::command_history::tests::command_history_persistence_switch_saves_and_drives_the_write_gate)",
                 "test-group": "theme-studio",
             }, {
                 "filter": "test(=gpui_shell::terminal::view::startup_tests::"
@@ -267,6 +273,9 @@ class NativeSuiteTests(unittest.TestCase):
             "update_recovery_tracks_its_windows_and_retries_only_missing_slots",
         ):
             self.assertIn(f"fn {name}(", elevated)
+
+        history = (root / "pebrel_app/src/gpui_shell/settings_pane/command_history/tests.rs").read_text(encoding="utf-8")
+        self.assertIn("fn command_history_persistence_switch_saves_and_drives_the_write_gate(", history)
 
         startup = (root / "pebrel_app/src/gpui_shell/workspace/windowing/startup.rs").read_text(encoding="utf-8")
         self.assertIn("fn launch_visibility_reaches_the_actual_workspace(", startup)

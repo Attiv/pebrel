@@ -50,8 +50,8 @@ fn parses_resolved_ssh_config() {
     assert_eq!(
         destination.remote_forwards,
         vec![
-            super::RemoteForwardSpec { remote_port: 8443, local_port: 443 },
-            super::RemoteForwardSpec { remote_port: 9443, local_port: 8444 },
+            super::RemoteForwardSpec::loopback(8443, 443),
+            super::RemoteForwardSpec::loopback(9443, 8444),
         ]
     );
 }
@@ -69,9 +69,9 @@ fn parses_bracketed_remote_forward_endpoints_from_openssh() {
     assert_eq!(
         destination.remote_forwards,
         vec![
-            super::RemoteForwardSpec { remote_port: 9000, local_port: 3000 },
-            super::RemoteForwardSpec { remote_port: 9001, local_port: 3001 },
-            super::RemoteForwardSpec { remote_port: 9002, local_port: 3002 },
+            super::RemoteForwardSpec::loopback(9000, 3000),
+            super::RemoteForwardSpec::loopback(9001, 3001),
+            super::RemoteForwardSpec::loopback(9002, 3002),
         ]
     );
 }
@@ -130,10 +130,79 @@ fn system_openssh_expands_remote_forwards_from_included_config() {
     assert_eq!(
         destination.remote_forwards,
         vec![
-            super::RemoteForwardSpec { remote_port: 9000, local_port: 3000 },
-            super::RemoteForwardSpec { remote_port: 9001, local_port: 3001 },
+            super::RemoteForwardSpec::loopback(9000, 3000),
+            super::RemoteForwardSpec::loopback(9001, 3001),
         ]
     );
+}
+
+#[test]
+fn agent_forwarding_needs_explicit_system_agent_opt_in() {
+    assert!(!SshDestination::parse("alice@host").unwrap().forward_agent);
+    for (options, expected) in [
+        ("", false),
+        ("forwardagent no", false),
+        ("forwardagent YES", true),
+        ("forwardagent no\nforwardagent yes", false),
+        ("forwardagent /custom.sock", false),
+        ("identityagent none\nforwardagent yes", false),
+        ("forwardagent yes\nidentityagent /custom.sock", false),
+    ] {
+        let text = format!("hostname home.test\nuser alice\n{options}\n");
+        assert_eq!(
+            parse_resolved_config("home", &text).unwrap().forward_agent,
+            expected,
+            "{options}"
+        );
+    }
+    for selector in ["SSH_AUTH_SOCK", "$SSH_AUTH_SOCK"] {
+        use crate::platform::ssh_agent::{ENDPOINTS, Endpoint};
+        let text =
+            format!("user alice\nhostname home.test\nforwardagent yes\nidentityagent {selector}\n");
+        let environment_agent = ENDPOINTS.contains(&Endpoint::Environment);
+        assert_eq!(parse_resolved_config("home", &text).unwrap().forward_agent, environment_agent);
+        let fallback = resolve_from_ssh_config_text("home", &text);
+        if environment_agent {
+            assert!(fallback.unwrap().unwrap().forward_agent);
+        } else {
+            assert!(fallback.is_err());
+        }
+    }
+    let config = "User alice\nHost home !away\n  ForwardAgent yes\nHost *\n  ForwardAgent no\n";
+    for (name, allowed) in [("home", true), ("away", false)] {
+        let dest = resolve_from_ssh_config_text(name, config).unwrap().unwrap();
+        assert_eq!(dest.forward_agent, allowed);
+    }
+    assert!(resolve_from_ssh_config_text("home", "Host home\nForwardAgent /custom.sock").is_err());
+}
+
+#[test]
+fn expanded_alias_preserves_address_family() {
+    use crate::platform::tcp::AddressFamily;
+
+    for (family, expected) in
+        [("inet", AddressFamily::Ipv4), ("inet6", AddressFamily::Ipv6), ("any", AddressFamily::Any)]
+    {
+        let text = format!("user deploy\nhostname mesh.test\naddressfamily {family}\n");
+        assert_eq!(parse_resolved_config("office", &text).unwrap().address_family, expected);
+    }
+    let plain = parse_resolved_config("office", "user deploy\nhostname mesh.test\n").unwrap();
+    assert_eq!(plain.address_family, AddressFamily::Any);
+    let invalid = "user deploy\nhostname mesh.test\naddressfamily broken\n";
+    assert!(parse_resolved_config("office", invalid).is_none());
+}
+
+#[test]
+fn fallback_alias_uses_the_first_matching_address_family() {
+    for family in ["inet", "inet6", "any"] {
+        let text = format!(
+            "Host office\n User deploy\n HostName mesh.test\n IdentityFile none\n \
+             AddressFamily={family}\nHost *\n AddressFamily inet6\n"
+        );
+        let fallback = resolve_from_ssh_config_text("office", &text).unwrap().unwrap();
+        let expanded = format!("user deploy\nhostname mesh.test\naddressfamily {family}\n");
+        assert_eq!(fallback, parse_resolved_config("office", &expanded).unwrap());
+    }
 }
 
 #[cfg(windows)]
@@ -162,12 +231,14 @@ fn unknown_host_confirmation_rechecks_the_current_pin_before_accepting() {
     let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
     let other = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
     let handler = super::ClientHandler {
+        agent_forward: None,
         host: "fixture.example".into(),
         port: 22,
         allow_prompt: true,
         handshake: super::lifecycle::Handshake::default(),
-        remote_forward_routes: Default::default(),
         disconnect_reason: Default::default(),
+        remote_forwards: std::sync::Arc::new(super::remote_forward::RemoteForwardTable::default()),
+        remote_forward_tasks: tokio::task::JoinSet::new(),
         known_hosts_path: Some(path.clone()),
     };
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
@@ -199,14 +270,14 @@ fn unknown_host_needs_explicit_trust_and_changed_keys_remain_rejected() {
     let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
     let changed = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
     let mut handler = super::ClientHandler {
+        agent_forward: None,
         host: "fixture.example".into(),
         port: 2200,
         allow_prompt: false,
         handshake: super::lifecycle::Handshake::default(),
-        remote_forward_routes: std::sync::Arc::new(std::sync::Mutex::new(
-            std::collections::HashMap::new(),
-        )),
         disconnect_reason: Default::default(),
+        remote_forwards: std::sync::Arc::new(super::remote_forward::RemoteForwardTable::default()),
+        remote_forward_tasks: tokio::task::JoinSet::new(),
         known_hosts_path: Some(path.clone()),
     };
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
@@ -265,8 +336,8 @@ fn fallback_ssh_config_resolves_aliases_when_openssh_probe_cannot_run() {
     assert_eq!(
         destination.remote_forwards,
         vec![
-            super::RemoteForwardSpec { remote_port: 9000, local_port: 3000 },
-            super::RemoteForwardSpec { remote_port: 9001, local_port: 3001 },
+            super::RemoteForwardSpec::loopback(9000, 3000),
+            super::RemoteForwardSpec::loopback(9001, 3001),
         ]
     );
 
@@ -283,6 +354,7 @@ fn fallback_refuses_incomplete_routes_instead_of_connecting_directly() {
         "ProxyCommand nc proxy 22",
         "HostName %h.example",
         "Port broken",
+        "AddressFamily broken",
         "HostName \"unterminated",
         "RemoteForward 9000 0.0.0.0:80",
         "RemoteForward 0 localhost:80",

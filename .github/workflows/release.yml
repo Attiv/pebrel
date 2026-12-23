@@ -74,6 +74,7 @@ jobs:
       actions: read
     uses: ./.github/workflows/linux-lua.yml
     with:
+      release_validation: true
       release_version: ${{ needs.prepare.outputs.version }}
 
   prepare:

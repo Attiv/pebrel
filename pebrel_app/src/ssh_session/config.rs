@@ -3,6 +3,7 @@
 
 use super::probe::parse_host_port_optional;
 use super::{RemoteForwardSpec, SshDestination, default_identity_files, expand_home};
+use crate::platform::tcp::AddressFamily;
 use std::io;
 
 mod proxy_command;
@@ -31,6 +32,15 @@ impl Default for SshAuthConfig {
             pubkey_authentication: true,
             preferred_authentications: None,
         }
+    }
+}
+
+fn parse_address_family(value: &str) -> Option<AddressFamily> {
+    match value.to_ascii_lowercase().as_str() {
+        "any" => Some(AddressFamily::Any),
+        "inet" => Some(AddressFamily::Ipv4),
+        "inet6" => Some(AddressFamily::Ipv6),
+        _ => None,
     }
 }
 
@@ -101,10 +111,12 @@ pub(super) fn resolve_from_ssh_config_text(
     let (mut user, mut hostname, mut port, mut proxy_jump) = (None, None, None, None);
     let (mut identities_only, mut pubkey_authentication, mut preferred_authentications) =
         (None, None, None);
+    let mut address_family = None;
+    let mut forward_agent = None;
     let mut identities = Vec::new();
-    let mut remote_forwards = Vec::new();
     let mut exit_on_forward_failure = None;
     let mut identities_specified = false;
+    let mut remote_forwards = Vec::new();
     let mut active = true;
     let mut matched = false;
     for line in text.lines() {
@@ -127,10 +139,23 @@ pub(super) fn resolve_from_ssh_config_text(
             continue;
         }
         if keyword == "remoteforward" {
-            let forward = parse_remote_forward(values)
-                .ok_or_else(|| invalid("unsupported RemoteForward; use loopback TCP endpoints"))?;
-            remote_forwards.push(forward);
+            let [bind_spec, target_spec] = values else {
+                return Err(invalid("invalid RemoteForward value"));
+            };
+            if bind_spec.contains('%')
+                || bind_spec.contains("${")
+                || target_spec.contains('%')
+                || target_spec.contains("${")
+            {
+                return Err(invalid("RemoteForward expansion requires the system SSH client"));
+            }
             matched = true;
+            let spec = parse_remote_forward(values).ok_or_else(|| {
+                invalid("non-loopback or dynamic RemoteForward requires the system SSH client")
+            })?;
+            if !remote_forwards.contains(&spec) {
+                remote_forwards.push(spec);
+            }
             continue;
         }
         let [value] = values else { return Err(invalid(format!("invalid {keyword} value"))) };
@@ -144,6 +169,17 @@ pub(super) fn resolve_from_ssh_config_text(
             },
             "hostname" => {
                 hostname.get_or_insert_with(|| value.clone());
+            },
+            "identityagent" if crate::platform::ssh_agent::default_agent_selector(value) => {},
+            "forwardagent" => {
+                let parsed = parse_ssh_yes_no(value)
+                    .ok_or_else(|| invalid("unsupported ForwardAgent value"))?;
+                forward_agent.get_or_insert(parsed);
+            },
+            "addressfamily" => {
+                let parsed =
+                    parse_address_family(value).ok_or_else(|| invalid("invalid AddressFamily"))?;
+                address_family.get_or_insert(parsed);
             },
             "port" => {
                 let parsed = value
@@ -167,7 +203,7 @@ pub(super) fn resolve_from_ssh_config_text(
                 proxy_jump.get_or_insert_with(|| value.clone());
             },
             "exitonforwardfailure" => {
-                let parsed = parse_yes_no(value)
+                let parsed = parse_ssh_yes_no(value)
                     .ok_or_else(|| invalid("invalid ExitOnForwardFailure; expected yes or no"))?;
                 exit_on_forward_failure.get_or_insert(parsed);
             },
@@ -213,9 +249,10 @@ pub(super) fn resolve_from_ssh_config_text(
         user,
         host,
         port: explicit_port.or(port).unwrap_or(22),
+        address_family: address_family.unwrap_or(AddressFamily::Any),
+        forward_agent: forward_agent.unwrap_or(false),
         identity_files: if identities_specified { identities } else { default_identity_files() },
         proxy_jump: proxy_jump.filter(|jump| !jump.eq_ignore_ascii_case("none")),
-        remote_forwards,
         exit_on_forward_failure: exit_on_forward_failure.unwrap_or(false),
         proxy_command: None,
         auth_config: SshAuthConfig {
@@ -223,6 +260,7 @@ pub(super) fn resolve_from_ssh_config_text(
             pubkey_authentication: pubkey_authentication.unwrap_or(true),
             preferred_authentications,
         },
+        remote_forwards,
     }))
 }
 
@@ -277,12 +315,15 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
     let mut user = None;
     let mut host = None;
     let mut port = None;
+    let mut address_family = None;
+    let mut forward_agent = None;
+    let mut custom_agent = false;
     let mut identity_files = Vec::new();
     let mut proxy_jump = None;
     let mut proxy_command = None;
-    let mut remote_forwards = Vec::new();
     let mut exit_on_forward_failure = None;
     let mut auth_config = SshAuthConfig::default();
+    let mut remote_forwards = Vec::new();
     for line in text.lines() {
         if let Some((key, command)) = line.trim_start().split_once(char::is_whitespace)
             && key.eq_ignore_ascii_case("proxycommand")
@@ -306,6 +347,17 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
             "user" if user.is_none() => user = Some(value.to_owned()),
             "hostname" if host.is_none() => host = Some(value.to_owned()),
             "port" if port.is_none() => port = value.parse().ok(),
+            // Only the system endpoint is supported. An explicit socket path or
+            // IdentityAgent override must never silently select a different agent.
+            "forwardagent" => {
+                forward_agent.get_or_insert(parse_ssh_yes_no(&value).unwrap_or(false));
+            },
+            "identityagent" => {
+                custom_agent |= !crate::platform::ssh_agent::default_agent_selector(&value)
+            },
+            "addressfamily" if address_family.is_none() => {
+                address_family = Some(parse_address_family(&value)?);
+            },
             "identityfile" => {
                 if !value.eq_ignore_ascii_case("none") {
                     identity_files.push(expand_home(&value));
@@ -315,10 +367,10 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
                 proxy_jump = Some(value);
             },
             "exitonforwardfailure" => {
-                exit_on_forward_failure.get_or_insert(parse_yes_no(&value)?);
+                exit_on_forward_failure.get_or_insert(parse_ssh_yes_no(&value)?);
             },
             "remoteforward" => {
-                remote_forwards.push(parse_remote_forward(&tokens[1..])?);
+                super::remote_forward::push_tokens(&mut remote_forwards, &tokens[1..]);
             },
             "identitiesonly" => {
                 if let Some(parsed) = parse_ssh_yes_no(&value) {
@@ -342,45 +394,21 @@ pub(crate) fn parse_resolved_config(original: &str, text: &str) -> Option<SshDes
         user: user?,
         host: host?,
         port: port.unwrap_or(22),
+        address_family: address_family.unwrap_or(AddressFamily::Any),
+        forward_agent: forward_agent.unwrap_or(false) && !custom_agent,
         identity_files,
         proxy_jump,
-        remote_forwards,
         exit_on_forward_failure: exit_on_forward_failure.unwrap_or(false),
         proxy_command,
         auth_config,
+        remote_forwards,
     })
 }
 
 pub(super) fn parse_remote_forward(values: &[String]) -> Option<RemoteForwardSpec> {
-    if values.len() != 2 {
-        return None;
-    }
-    // OpenSSH's `ssh -G` brackets TCP hosts, including IPv4 addresses and names.
-    let remote_port = if let Some((bind_host, port)) = values[0].rsplit_once(':') {
-        if !matches!(bind_host, "localhost" | "127.0.0.1" | "[localhost]" | "[127.0.0.1]") {
-            return None;
-        }
-        port
-    } else {
-        values[0].as_str()
-    }
-    .parse::<u16>()
-    .ok()
-    .filter(|port| *port != 0)?;
-    let (local_host, local_port) = values[1].rsplit_once(':')?;
-    if !matches!(local_host, "localhost" | "127.0.0.1" | "[localhost]" | "[127.0.0.1]") {
-        return None;
-    }
-    let local_port = local_port.parse::<u16>().ok().filter(|port| *port != 0)?;
-    Some(RemoteForwardSpec { remote_port, local_port })
-}
-
-fn parse_yes_no(value: &str) -> Option<bool> {
-    if value.eq_ignore_ascii_case("yes") {
-        Some(true)
-    } else if value.eq_ignore_ascii_case("no") {
-        Some(false)
-    } else {
-        None
-    }
+    // Keep the raw config fallback conservative; ssh -G handles extended TCP rules.
+    let [bind, target] = values else { return None };
+    let spec = super::remote_forward::parse_remote_forward_tokens(bind, target)?;
+    (spec.bind_port != 0 && spec.bind_address == "127.0.0.1" && spec.target_host == "127.0.0.1")
+        .then_some(spec)
 }
