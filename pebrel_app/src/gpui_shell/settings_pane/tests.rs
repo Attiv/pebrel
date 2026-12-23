@@ -67,11 +67,13 @@ fn terminal_label_badges_switch_persists_and_updates_open_terminal_settings(
     let pane = pane_out.unwrap();
     cx.simulate_resize(gpui::size(px(1280.0), px(1600.0)));
     cx.update(|window, cx| window.draw(cx).clear(cx));
-    for key in ["terminal_label_badges", "agent_output_rate"] {
-        let selector = format!("nebula-switch-{key}");
+    for (key, selector) in [
+        ("terminal_label_badges", "nebula-switch-terminal_label_badges"),
+        ("agent_output_rate", "nebula-switch-agent_output_rate"),
+    ] {
         for expected in [true, false] {
             let bounds = cx
-                .debug_bounds(&selector)
+                .debug_bounds(selector)
                 .expect("the terminal option must have a real settings switch");
             let viewport = cx.update(|window, _| window.viewport_size());
             if bounds.top() < px(0.0) || bounds.bottom() > viewport.height {
@@ -87,7 +89,7 @@ fn terminal_label_badges_switch_persists_and_updates_open_terminal_settings(
                 });
                 cx.update(|window, cx| window.draw(cx).clear(cx));
             }
-            let bounds = cx.debug_bounds(&selector).unwrap();
+            let bounds = cx.debug_bounds(selector).unwrap();
             assert!(bounds.top() >= px(0.0) && bounds.bottom() <= viewport.height);
             cx.simulate_click(bounds.center(), gpui::Modifiers::default());
             cx.run_until_parked();
