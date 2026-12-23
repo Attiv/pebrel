@@ -21,6 +21,7 @@ const RESET_KEYS: &[&str] = &[
     "automatic_command_views",
     "ligatures",
     "terminal_label_badges",
+    "agent_output_rate",
     crate::TextAntialiasing::KEY,
     "cursor_shape",
     "cursor_blink",
@@ -220,9 +221,10 @@ mod tests {
     #[test]
     fn reset_disables_terminal_label_badges_and_preserves_hook_authorization() {
         let restored = default_settings_text(
-            "terminal_label_badges=1\nai_hooks_codex=0\nai_hooks_claude=1\ncustom=keep\n",
+            "agent_output_rate=1\nterminal_label_badges=1\nai_hooks_codex=0\nai_hooks_claude=1\ncustom=keep\n",
         );
         assert!(!restored.contains("terminal_label_badges="));
+        assert!(!restored.contains("agent_output_rate="));
         let raw = RawSettings::from_text(&restored);
         assert!(!RuntimeSettings::from_raw(&raw).terminal_label_badges);
         assert_eq!(raw.bool_on("ai_hooks_codex"), Some(false));

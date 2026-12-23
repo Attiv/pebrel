@@ -40,6 +40,7 @@ pub struct Settings {
     pub font_size_px: f32,
     pub ligatures: bool,
     pub terminal_label_badges: bool,
+    pub agent_output_rate: bool,
     /// 配置文件的基准字号，不含设置页/Ctrl+滚轮持久化的终端缩放。
     /// 启动窗口按它定形，和旧壳的 `window_size` 契约一致。
     pub base_font_size_px: f32,
@@ -291,6 +292,7 @@ impl Settings {
             base_font_size_px,
             ctrl_wheel_font_zoom: runtime.ctrl_wheel_font_zoom,
             terminal_label_badges: runtime.terminal_label_badges,
+            agent_output_rate: runtime.agent_output_rate,
             automatic_command_views: runtime.automatic_command_views,
             ui_font_size_px: runtime.ui_font_size_px.unwrap_or(base_font_size_px),
             ui_font_family: runtime.ui_font_family.clone(),

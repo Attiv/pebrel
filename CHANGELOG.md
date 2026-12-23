@@ -5,6 +5,28 @@ Every release entry is provided in English and Simplified Chinese.
 每个版本条目均同时提供英文和简体中文说明。
 
 
+## 2.6.82-preview.tps.1 - 2026-12-23
+
+### English
+
+#### Added
+
+- Added **Show AI output rate (TPS)** in Appearance, off by default. Enable the corresponding hook and restart the CLI. Local Codex, Claude Code and OpenCode tabs show average output tokens per second when usage is available. The average includes tool waits, not just model generation.
+
+Apple Silicon only. Ad-hoc signed, not notarized. This preview does not replace the latest stable release.
+
+### 中文
+
+#### 新增
+
+- 在外观设置中新增「显示 AI 输出速度（TPS）」，默认关闭。启用对应的 Hook 并重启 CLI 后，本地 Codex、Claude Code 和 OpenCode 标签在有用量数据时显示本轮平均每秒输出的 token 数。平均值包含工具等待时间，不是纯模型生成速度。
+
+仅支持 Apple Silicon，使用临时签名，未经公证。本预发布版不替换最新稳定版。
+
+### Contributors
+
+Release preparation / 发布准备：[Attiv](https://github.com/Attiv)。
+
 ## 2.6.82 - 2026-12-15
 
 ```text

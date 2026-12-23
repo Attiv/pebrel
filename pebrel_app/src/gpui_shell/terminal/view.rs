@@ -28,6 +28,7 @@ mod native_clipboard_tests;
 #[cfg(all(test, windows, feature = "gpui-test-support"))]
 mod native_cmd_tests;
 mod notifications;
+mod output_rate;
 #[cfg(all(test, feature = "gpui-test-support"))]
 mod output_tests;
 mod path_drop;
@@ -391,6 +392,7 @@ pub struct TerminalView {
     last_run: Option<crate::runtime_api::RuntimeRunOutcome>,
     /// Shared lifecycle owns hook authority, session scope and fallback evidence.
     agent_activity: crate::ai_hook::lifecycle::AgentActivity,
+    output_rate: output_rate::PaneRate,
     remote_activity: remote_activity::RemoteActivity,
     program_status: Option<program_status::ProgramStatus>,
     program_status_seen: bool,
@@ -1224,6 +1226,9 @@ impl TerminalView {
         self.cursor_animation.reset();
         self.refresh_ssh_label();
         let Some(settings) = cx.try_global::<Settings>() else { return };
+        if !settings.agent_output_rate {
+            self.output_rate = Default::default();
+        }
         let families = [
             settings.font_family.clone(),
             settings.font_bold_family.clone(),

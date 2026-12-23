@@ -245,7 +245,7 @@
     "search": {
       "terms": {
         "application": "应用 更新 版本 支持",
-        "appearance": "连字 外观 主题 自定义 模板 导入 导出 字体 透明度 背景 背景模糊 模糊 语言 显示语言 终端效果 着色器 视频 动图 光标 平滑 动画 图标 调暗非活动窗格 分屏变暗 回滚 滚动 速度 历史 滚轮 缩放 圆角终端标签 标签徽章 日志",
+        "appearance": "连字 外观 主题 自定义 模板 导入 导出 字体 透明度 背景 背景模糊 模糊 语言 显示语言 终端效果 着色器 视频 动图 光标 平滑 动画 图标 调暗非活动窗格 分屏变暗 回滚 滚动 速度 历史 滚轮 缩放 圆角终端标签 标签徽章 日志 TPS 输出速度 tok/s",
         "profiles": "配置文件 终端 补全 命令历史 清除历史 启动 环境变量 刷新 提醒 通知 弹窗 消息 右下角 ai消息通知 ai 消息通知 ai消息弹窗 ai 消息弹窗 铃声 时长 秒 常驻 自动关闭 命令输出 命令输出视图 命令输出自动渲染 自动结果视图 结构化视图 原始颜色",
         "providers": "供应商 服务商 模型 补齐 预测 命令AI 命令搜索 AI搜索 AI命令补全",
         "ssh": "主机 远程 连接",
@@ -392,6 +392,8 @@
       }
     },
     "appearance": {
+      "agent_output_rate": "显示 AI 输出速度（TPS）",
+      "agent_output_rate_description": "在标题中显示本地 CLI 每轮平均输出速度，包含工具等待时间。需要启用对应的 Hook；无用量数据时隐藏。",
       "terminal_label_badges": "圆角终端标签",
       "terminal_label_badges_description": "突出显示结构化 INFO/WARN/ERROR 日志标签及 Codex／Claude Code 工具标题。立即生效，不改变原文和复制内容。",
       "background_color_description": "覆盖主题自带的终端底色。改了它，OSC 11 上报给程序的背景色也跟着变——TUI 判断明暗模式靠的就是这个值。",

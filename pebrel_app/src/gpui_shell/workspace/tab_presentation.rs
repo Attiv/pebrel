@@ -215,7 +215,13 @@ impl NebulaWorkspace {
                 .text(crate::i18n::Message::TabSleepStatus);
             Some(format!("{title} · {status}\n{}", saved.cwd.display()).into())
         } else {
-            view.map(|view| view.tab_tooltip(&title).into())
+            view.map(|view| {
+                view.tab_tooltip(&view.with_output_rate(title.clone(), cx, false)).into()
+            })
+        };
+        let title = match view {
+            Some(view) if pane_count == 1 => view.with_output_rate(title, cx, true),
+            _ => title,
         };
         TabPresentation {
             title,

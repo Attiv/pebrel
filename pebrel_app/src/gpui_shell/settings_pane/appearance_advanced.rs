@@ -147,9 +147,10 @@ impl SettingsPane {
                 help("blur", language),
                 cx,
             ));
-        let terminal =
-            self.nav_group(NavChild::TerminalLook, cx)
-                .child(self.switch_row(
+        let terminal = self
+            .nav_group(NavChild::TerminalLook, cx)
+            .child(
+                self.switch_row(
                     "terminal_label_badges",
                     language.text(crate::i18n::Message::SettingsAppearanceTerminalLabelBadges),
                     language.text(
@@ -157,66 +158,74 @@ impl SettingsPane {
                     ),
                     self.runtime.terminal_label_badges,
                     cx,
-                ))
-                .child(self.row(
-                    language.text(crate::i18n::Message::SettingsFontEnglish),
-                    help("font_family", language),
-                    font_picker,
-                    cx,
-                ))
-                .child(self.row(
-                    language.text(crate::i18n::Message::SettingsFontChinese),
-                    language.text(crate::i18n::Message::SettingsFontChineseDescription),
-                    cjk_font_picker,
-                    cx,
-                ))
-                .child(self.font_size_row(false, cx))
-                .child(self.switch_row(
-                    "ctrl_wheel_font_zoom",
-                    language.text(crate::i18n::Message::SettingsFontCtrlWheelZoom),
-                    language.text(crate::i18n::Message::SettingsFontCtrlWheelZoomDescription),
-                    self.runtime.ctrl_wheel_font_zoom,
-                    cx,
-                ))
-                .child(self.select_row(
-                    "ligatures",
-                    language.text(crate::i18n::Message::SettingsFontLigatures),
-                    language.text(crate::i18n::Message::SettingsFontLigaturesDescription),
-                    cx,
-                ))
-                .child(self.select_row(
-                    "cell_width_mode",
-                    language.text(crate::i18n::Message::SettingsAppearanceCharacterSpacing),
-                    help("cell_width_mode", language),
-                    cx,
-                ))
-                .child(self.select_row(
-                    "scrollback_lines",
-                    language.text(crate::i18n::Message::SettingsScrollingHistory),
-                    language.text(crate::i18n::Message::SettingsScrollingHistoryDescription),
-                    cx,
-                ))
-                .child(self.scroll_speed_row(cx))
-                .child(self.select_row(
-                    "scrollbar_visibility",
-                    language.text(crate::i18n::Message::SettingsScrollingScrollbar),
-                    language.text(crate::i18n::Message::SettingsScrollingScrollbarDescription),
-                    cx,
-                ))
-                .child(self.switch_row(
-                    "fetch",
-                    language.text(crate::i18n::Message::SettingsAppearanceStartupSystemInformation),
-                    help("fetch", language),
-                    self.runtime.fetch,
-                    cx,
-                ))
-                .child(self.switch_row(
-                    "powerline",
-                    language.text(crate::i18n::Message::SettingsAppearancePowerlinePrompt),
-                    help("powerline", language),
-                    self.runtime.powerline,
-                    cx,
-                ));
+                ),
+            )
+            .child(self.switch_row(
+                "agent_output_rate",
+                language.text(crate::i18n::Message::SettingsAppearanceAgentOutputRate),
+                language.text(crate::i18n::Message::SettingsAppearanceAgentOutputRateDescription),
+                self.runtime.agent_output_rate,
+                cx,
+            ))
+            .child(self.row(
+                language.text(crate::i18n::Message::SettingsFontEnglish),
+                help("font_family", language),
+                font_picker,
+                cx,
+            ))
+            .child(self.row(
+                language.text(crate::i18n::Message::SettingsFontChinese),
+                language.text(crate::i18n::Message::SettingsFontChineseDescription),
+                cjk_font_picker,
+                cx,
+            ))
+            .child(self.font_size_row(false, cx))
+            .child(self.switch_row(
+                "ctrl_wheel_font_zoom",
+                language.text(crate::i18n::Message::SettingsFontCtrlWheelZoom),
+                language.text(crate::i18n::Message::SettingsFontCtrlWheelZoomDescription),
+                self.runtime.ctrl_wheel_font_zoom,
+                cx,
+            ))
+            .child(self.select_row(
+                "ligatures",
+                language.text(crate::i18n::Message::SettingsFontLigatures),
+                language.text(crate::i18n::Message::SettingsFontLigaturesDescription),
+                cx,
+            ))
+            .child(self.select_row(
+                "cell_width_mode",
+                language.text(crate::i18n::Message::SettingsAppearanceCharacterSpacing),
+                help("cell_width_mode", language),
+                cx,
+            ))
+            .child(self.select_row(
+                "scrollback_lines",
+                language.text(crate::i18n::Message::SettingsScrollingHistory),
+                language.text(crate::i18n::Message::SettingsScrollingHistoryDescription),
+                cx,
+            ))
+            .child(self.scroll_speed_row(cx))
+            .child(self.select_row(
+                "scrollbar_visibility",
+                language.text(crate::i18n::Message::SettingsScrollingScrollbar),
+                language.text(crate::i18n::Message::SettingsScrollingScrollbarDescription),
+                cx,
+            ))
+            .child(self.switch_row(
+                "fetch",
+                language.text(crate::i18n::Message::SettingsAppearanceStartupSystemInformation),
+                help("fetch", language),
+                self.runtime.fetch,
+                cx,
+            ))
+            .child(self.switch_row(
+                "powerline",
+                language.text(crate::i18n::Message::SettingsAppearancePowerlinePrompt),
+                help("powerline", language),
+                self.runtime.powerline,
+                cx,
+            ));
 
         v_flex()
             .w_full()

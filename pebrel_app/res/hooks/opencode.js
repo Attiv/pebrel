@@ -56,6 +56,18 @@ const PebrelNotify = async ({ directory, worktree }) => {
     }
     catch (_) {}
   }
+  const start = (turn) => {
+    turn.active = true
+    turn.started = Date.now()
+    turn.usage = new Map()
+    send({ kind: "prompt" })
+  }
+  const usage = (turn) => {
+    if (!turn.usage?.size) return {}
+    let output = 0
+    for (const count of turn.usage.values()) output += count
+    return { output_tokens: output, duration_ms: Date.now() - turn.started }
+  }
   const reportPermission = (input) => {
     const request = input || {}
     const candidate = request.sessionID || request.sessionId || (request.session && request.session.id)
@@ -87,6 +99,17 @@ const PebrelNotify = async ({ directory, worktree }) => {
       // Root session only: subagents carry parentID and must not steal the
       // pane's resume identity.
       const candidate = props.sessionID || info.sessionID || (!info.parentID && info.id)
+      // Usage alone must never select a different session or create lifecycle events.
+      if (t === "message.updated" && info.role === "assistant") {
+        const turn = turns.get(candidate)
+        const count = info.tokens?.output
+        if (turn?.active && info.id && (!info.parentID || info.parentID === turn.lastUser)
+            && Number.isSafeInteger(count) && count >= 0 && turn.usage) {
+          if (turn.usage.size >= 1024 && !turn.usage.has(info.id)) turn.usage = null
+          else turn.usage.set(info.id, count)
+        }
+        return
+      }
       // A reply to a request this bridge never reported is not lifecycle evidence.
       if (REPLIES.includes(t) && !turns.get(candidate || sessionId || "pending")?.waiting) return
       if (candidate) {
@@ -98,11 +121,10 @@ const PebrelNotify = async ({ directory, worktree }) => {
       if (t === "message.updated") {
         if (info && info.role === "user" && info.id !== turn.lastUser) {
           turn.lastUser = info.id
-          turn.active = true
-          send({ kind: "prompt" })
+          start(turn)
         }
       } else if (t === "session.status" && ["busy", "retry"].includes(props.status?.type)) {
-        if (!turn.active) { turn.active = true; send({ kind: "prompt" }) }
+        if (!turn.active) start(turn)
       } else if (t === "session.finished" || t === "session.error") {
         // A repeated execution result must not finish the same turn twice.
         if (!turn.active) return
@@ -111,20 +133,20 @@ const PebrelNotify = async ({ directory, worktree }) => {
         const outcome = t === "session.error"
           ? (props.error?.name === "MessageAbortedError" ? "cancelled" : "failed")
           : props.outcome
-        send({ kind: "done", outcome })
+        send({ kind: "done", outcome, ...usage(turn) })
       } else if (t === "session.idle" || (t === "session.status" && props.status?.type === "idle")) {
         // Dedupe opencode's spurious idles (startup/cancel): only a turn
         // that actually started reports done.
-        if (turn.active) { turn.active = false; turn.waiting = false; send({ kind: "done" }) }
+        if (turn.active) { turn.active = false; turn.waiting = false; send({ kind: "done", ...usage(turn) }) }
       } else if (["permission.updated", "permission.ask", "permission.asked", "question.asked"].includes(t)) {
         // Compatibility path for OpenCode builds that also publish permission
         // changes on the generic event bus.
         reportPermission(props)
       } else if (REPLIES.includes(t)) {
         turn.waiting = false
-        send({ kind: "tool-complete" })
+        send({ kind: "tool-complete", ...usage(turn) })
       } else if (t === "tool.execute.after") {
-        send({ kind: "tool-complete" })
+        send({ kind: "tool-complete", ...usage(turn) })
       } else if (t === "session.deleted") {
         turns.delete(sessionId || "pending")
         send({ kind: "session-end" })
@@ -161,6 +183,10 @@ export default {
           case "session.execution.started":
             type = "message.updated"
             properties = { info: { role: "user", sessionID: data.sessionID, id: event.id } }
+            break
+          case "session.step.ended":
+            type = "message.updated"
+            properties = { info: { role: "assistant", sessionID: data.sessionID, id: event.id, tokens: data.tokens } }
             break
           case "session.execution.succeeded":
           case "session.execution.failed":

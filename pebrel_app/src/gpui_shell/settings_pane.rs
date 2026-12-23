@@ -437,6 +437,7 @@ impl SettingsPane {
                 | "dim_inactive_panes"
                 | "refresh_environment"
                 | "terminal_label_badges"
+                | "agent_output_rate"
                 | "automatic_command_views"
                 | "settings_follow_opacity"
         ) {
@@ -836,6 +837,7 @@ impl SettingsPane {
             "ai_toasts" => flag!(ai_toasts),
             "ctrl_wheel_font_zoom" => flag!(ctrl_wheel_font_zoom),
             "terminal_label_badges" => flag!(terminal_label_badges),
+            "agent_output_rate" => flag!(agent_output_rate),
             "automatic_command_views" => flag!(automatic_command_views),
             "notification_duration" => pick!(notification_duration),
             "cursor_motion" => pick!(cursor_motion),

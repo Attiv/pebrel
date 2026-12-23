@@ -217,6 +217,7 @@ impl TerminalView {
             self.invalidate_ai_session_probe();
         }
         self.ai_session_from_probe = false;
+        self.output_rate = Default::default();
         self.agent_activity.command_finished();
         if !self.program_status_seen && self.progress != crate::taskbar::TaskProgress::None {
             self.progress = crate::taskbar::TaskProgress::None;

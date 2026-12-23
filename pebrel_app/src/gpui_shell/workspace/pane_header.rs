@@ -274,6 +274,7 @@ impl NebulaWorkspace {
         let PaneTitle { logo, logo_pending, glyph, text } = self.pane_title(view, cx, dark);
         let automatic_title = text.clone();
         let text = custom_name.map(SharedString::from).unwrap_or(text);
+        let text = view.read(cx).with_output_rate(text, cx, false);
         let editor = self.render_pane_name_editor(
             pane_id,
             title_px,

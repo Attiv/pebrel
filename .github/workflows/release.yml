@@ -1,7 +1,7 @@
 name: Pebrel stable release
 
 run-name: >-
-  Pebrel ${{ inputs.version || github.ref_name }} stable release
+  Pebrel ${{ inputs.version || github.ref_name }} ${{ inputs.arm64_preview || 'stable release' }}
 
 on:
   push:
@@ -32,6 +32,10 @@ on:
         required: true
         default: false
         type: boolean
+      arm64_preview:
+        description: Optional macOS ARM64-only Preview ID (instead of the stable release)
+        type: string
+        default: ""
       windows_only:
         description: Build only the missing Windows package, retaining other platform artifacts
         type: boolean
@@ -77,6 +81,7 @@ jobs:
       release_version: ${{ needs.prepare.outputs.version }}
 
   prepare:
+    if: ${{ !inputs.arm64_preview }}
     name: Validate stable release inputs
     runs-on: ubuntu-22.04
     outputs:
@@ -811,3 +816,104 @@ jobs:
           python3 scripts/stable_release.py release-dist --version "$PACKAGE_VERSION" \
             --verify-release "$RUNNER_TEMP/stable-release.json" \
             --commit "$GITHUB_SHA" --tag-commit "$tag_commit"
+
+  arm64-preview:
+    name: Test and package Apple Silicon Preview
+    if: github.event_name == 'workflow_dispatch' && inputs.arm64_preview != ''
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      PACKAGE_VERSION: ${{ inputs.version }}
+      PREVIEW_ID: ${{ inputs.arm64_preview }}
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Validate Preview inputs and package contracts
+        env:
+          WINDOWS_ONLY: ${{ inputs.windows_only }}
+        run: |
+          test "$WINDOWS_ONLY" != true && test "$MACOS_SIGNING" = adhoc || exit 1
+          test "$(uname -m)" = arm64
+          test "$(python3 scripts/preview_release.py --print-package-version pebrel_app/Cargo.toml)" = "$PACKAGE_VERSION"
+          python3 -c 'import os; from scripts.preview_release import validate_labels; validate_labels(os.environ["PACKAGE_VERSION"], os.environ["PREVIEW_ID"])'
+          test -s "docs/release-notes/v$PACKAGE_VERSION-preview.$PREVIEW_ID.md"
+          python3 scripts/check_architecture.py
+          python3 scripts/check_platform_cfg.py
+          node --test scripts/tests/opencode-notification-bridge.test.mjs
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: ./.github/actions/rust-cache
+        with:
+          key: release
+          target: target/release
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest@0.9.146
+      - name: Run native workspace tests
+        run: python3 scripts/ci_native_tests.py --runner nextest
+      - name: Build and verify Apple Silicon DMG
+        env:
+          PEBREL_RESIZE_TRACE: "1"
+        run: |
+          cargo build --locked --release -p pebrel --bin pebrel -p pebrel_hook --bin pebrel-hook --features pebrel/gpui-shell
+          bash scripts/package-macos.sh --channel preview --preview-id "$PREVIEW_ID" \
+            --binary target/release/pebrel --version "$PACKAGE_VERSION" --architecture aarch64 \
+            --build-number "$GITHUB_RUN_NUMBER" --output-directory dist
+          dmg="Pebrel-v$PACKAGE_VERSION-preview.$PREVIEW_ID-macos-aarch64.dmg"
+          mount_point="$RUNNER_TEMP/pebrel-arm64"
+          mkdir -p "$mount_point"
+          hdiutil attach "dist/$dmg" -nobrowse -readonly -mountpoint "$mount_point"
+          trap 'hdiutil detach "$mount_point" || hdiutil detach "$mount_point" -force' EXIT
+          app="$mount_point/Pebrel.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          plutil -lint "$app/Contents/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = io.github.kuddev.pebrel.preview
+          for binary in pebrel pebrel-hook; do
+            test "$(lipo -archs "$app/Contents/MacOS/$binary")" = arm64
+          done
+          python3 scripts/conformance/run.py --app "$app" --platform macos-aarch64 --output "$RUNNER_TEMP/report.json"
+          python3 scripts/conformance/macos_launch.py --app "$app" --output "$RUNNER_TEMP/launch.json"
+          (cd dist && shasum -a 256 "$dmg" > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-silicon-preview
+          path: |
+            dist/*.dmg
+            dist/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+
+  publish-arm64-preview:
+    needs: arm64-preview
+    if: github.event_name == 'workflow_dispatch' && inputs.arm64_preview != '' && inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: apple-silicon-preview
+          path: dist
+      - name: Publish only as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}-preview.${{ inputs.arm64_preview }}
+        run: |
+          tag="preview-$VERSION"
+          dmg="Pebrel-v$VERSION-macos-aarch64.dmg"
+          (cd dist && sha256sum --check SHA256SUMS)
+          test "$(cut -c67- dist/SHA256SUMS)" = "$dmg"
+          notes="$RUNNER_TEMP/preview.md"
+          cat "docs/release-notes/v$VERSION.md" > "$notes"
+          printf '\n## SHA256\n\n    %s\n' "$(cat dist/SHA256SUMS)" >> "$notes"
+          gh release create "$tag" "dist/$dmg" dist/SHA256SUMS --prerelease --latest=false \
+            --target "$GITHUB_SHA" --title "Pebrel $VERSION · macOS ARM64" --notes-file "$notes"

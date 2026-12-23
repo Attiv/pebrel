@@ -372,8 +372,15 @@ mod tests {
     #[test]
     fn terminal_label_badges_search_keeps_agent_integration_routes_distinct() {
         for language in [crate::display::UiLanguage::ZhCn, crate::display::UiLanguage::EnUs] {
-            for query in ["圆角", "圆角终端标签", "rounded terminal labels", "badges", "日志"]
-            {
+            for query in [
+                "圆角",
+                "圆角终端标签",
+                "rounded terminal labels",
+                "badges",
+                "日志",
+                "TPS",
+                "输出速度",
+            ] {
                 assert_eq!(matching_sections(query, language), vec![1], "{query}");
             }
             for query in ["codex", "claude"] {

@@ -234,6 +234,7 @@ discover candidates from the current environment without matching prior commands
 
 ### AI CLI Workflows
 
+- Turn on **Show AI output rate (TPS)** in Appearance to see average output tokens per second in the tab or pane title for local Codex, Claude Code and OpenCode sessions. Enable the corresponding hook and restart the CLI after updating. The rate includes tool waits and is hidden without usage data. Off by default.
 - Claude Code, Codex, and other recognized CLIs have their own icons and activity
   states. Supported hook events provide more precise progress and attention signals.
 - Task names omit duplicate CLI spinner/progress decoration. Explicit running,
