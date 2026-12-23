@@ -1,6 +1,6 @@
 use super::group_tests::{draw, open_manager};
 use super::*;
-use crate::saved_commands::{BUILTIN_GROUP_ID, SavedCommands};
+use crate::saved_commands::{SavedCommands, system_groups};
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
 fn bounds(cx: &mut VisualTestContext, selector: &str) -> gpui::Bounds<Pixels> {
@@ -41,12 +41,24 @@ fn folder_order_buttons_keep_the_fixed_folder_and_do_not_enter_or_delete(cx: &mu
     workspace.read_with(&cx, |this, cx| {
         assert!(this.command_manager_open && this.command_manager_group.is_none());
         assert_eq!(this.command_manager_selection.cursor, 1);
-        assert!(matches!(this.command_manager_rows(cx).last(),
-            Some(ManagerRow::Folder { id, .. }) if id == BUILTIN_GROUP_ID));
+        let rows = this.command_manager_rows(cx);
+        let folders = rows
+            .iter()
+            .map(|row| match row {
+                ManagerRow::Folder { id, .. } => id.as_str(),
+                ManagerRow::Command(_) => panic!("expected only folders"),
+            })
+            .collect::<Vec<_>>();
+        let mut expected = vec![servers.as_str(), work.as_str()];
+        expected.extend(system_groups().iter().map(|group| group.id));
+        assert_eq!(folders, expected);
     });
-    assert!(
-        cx.update(|window, _| window.debug_bounds_for_selector("group-move-up-builtin")).is_none()
-    );
+    for group in system_groups() {
+        for direction in ["up", "down"] {
+            let selector = format!("group-move-{direction}-{}", group.id);
+            assert!(cx.update(|window, _| window.debug_bounds_for_selector(&selector)).is_none());
+        }
+    }
     click(&mut cx, &down);
     assert_eq!(SavedCommands::load_from(&path).unwrap().groups()[0].id, servers);
     click(&mut cx, &up);

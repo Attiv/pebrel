@@ -4,6 +4,21 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use super::*;
 use crate::ssh_session::pool::MAX_POOLED_SHELLS;
 
+const PANES: [(u32, &str); 4] = [(42, "pts/3"), (43, "pts/4"), (44, "pts/5"), (45, "pts/6")];
+
+#[derive(Clone)]
+struct MonitorEvents(mpsc::UnboundedSender<String>);
+
+impl EventListener for MonitorEvents {}
+
+impl SshEventHost for MonitorEvents {
+    fn ssh_remote_cwd(&self, cwd: Option<String>) {
+        if let Some(path) = cwd {
+            let _ = self.0.send(path);
+        }
+    }
+}
+
 struct CappedStats {
     max_sessions: usize,
     probe_delay: Duration,
@@ -90,22 +105,30 @@ impl server::Handler for CappedHandler {
             // Skip remote hook deployment in this fixture so only PTY + resume probes run.
             return session.channel_failure(channel);
         }
-        if let Ok(text) = std::str::from_utf8(command)
-            && text.contains("ps -t ")
-        {
+        let text = String::from_utf8_lossy(command);
+        let reply = PANES.into_iter().find_map(|(pid, tty)| {
+            if text.contains("ps -t ") && text.contains(tty) {
+                self.stats.monitor_execs.fetch_add(1, Ordering::AcqRel);
+                Some(format!("{pid} {tty} bash\n"))
+            } else if text.contains(&format!("readlink /proc/{pid}/cwd")) {
+                Some(format!("/work/{pid}\n"))
+            } else {
+                None
+            }
+        });
+        if let Some(reply) = reply {
             session.channel_success(channel)?;
             let Some(chan) = self.channels.remove(&channel) else {
                 return Ok(());
             };
             let stats = self.stats.clone();
             tokio::spawn(async move {
-                stats.monitor_execs.fetch_add(1, Ordering::AcqRel);
                 let current = stats.in_flight_monitor_execs.fetch_add(1, Ordering::AcqRel) + 1;
                 stats.peak_monitor_execs.fetch_max(current, Ordering::AcqRel);
                 if !stats.probe_delay.is_zero() {
                     tokio::time::sleep(stats.probe_delay).await;
                 }
-                let _ = chan.data_bytes(b"42 pts/3 bash\n".to_vec()).await;
+                let _ = chan.data_bytes(reply.into_bytes()).await;
                 let _ = chan.exit_status(0).await;
                 let _ = chan.eof().await;
                 let _ = chan.close().await;
@@ -263,20 +286,23 @@ fn monitor_serializes_probes_per_session_and_backs_off_on_channel_open_failure()
         let (acquired, mut shell, token) =
             connect_shell(&fixture.route, size(), None, None, &events).await.unwrap();
 
-        let make_identity = |tty: &str| {
+        let make_identity = |pid: u32, tty: &str| {
             let identity = Arc::new(Mutex::new(None));
             let mut filter = resume::IdentityInput::new(&token, identity.clone());
-            let _ = filter.feed(format!("\x1ePEBREL_PTY_{token}={tty}:42\x1f").as_bytes());
+            let _ = filter.feed(format!("\x1ePEBREL_PTY_{token}=/dev/{tty}:{pid}\x1f").as_bytes());
             assert!(identity.lock().unwrap().is_some());
             identity
         };
 
         let mut tasks = tokio::task::JoinSet::new();
-        for n in 0..4 {
+        let mut observations = Vec::new();
+        for (pid, tty) in PANES {
             let session = acquired.session.clone();
-            let identity = make_identity(&format!("/dev/pts/{}", n + 3));
+            let identity = make_identity(pid, tty);
             let token = token.clone();
-            let events = events.clone();
+            let (tx, rx) = mpsc::unbounded_channel();
+            let events = MonitorEvents(tx);
+            observations.push((pid, rx));
             tasks.spawn(async move {
                 let _ = resume::monitor_with_interval(
                     &session,
@@ -290,7 +316,14 @@ fn monitor_serializes_probes_per_session_and_backs_off_on_channel_open_failure()
                 .await;
             });
         }
-        tokio::time::sleep(Duration::from_millis(260)).await;
+        // A shell observation completes only after both the foreground and cwd queries.
+        tokio::time::timeout(Duration::from_secs(2), async {
+            for (pid, mut rx) in observations {
+                assert_eq!(rx.recv().await, Some(format!("/work/{pid}")));
+            }
+        })
+        .await
+        .expect("each pane must report its own shell directory");
         tasks.abort_all();
         while tasks.join_next().await.is_some() {}
 
@@ -309,7 +342,7 @@ fn monitor_serializes_probes_per_session_and_backs_off_on_channel_open_failure()
         fixture.stats.rejected_opens.store(0, Ordering::Release);
         fixture.stats.reject_all_opens.store(true, Ordering::Release);
         let session = acquired.session.clone();
-        let identity = make_identity("/dev/pts/3");
+        let identity = make_identity(42, "pts/3");
         let backoff_task = tokio::spawn(async move {
             let _ = resume::monitor_with_interval(
                 &session,
