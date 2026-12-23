@@ -84,6 +84,8 @@ Pebrel（原名 Nebula）把本地 Shell、远程主机、文件和 AI 命令行
 ### 终端与会话
 
 - 侧栏或顶部标签、可拖拽分屏，以及各窗格独立的工作目录。
+- 按 `Ctrl+Alt+Shift+方向键` 与相邻窗格交换位置，会话、滚动记录和键盘焦点一起移动。
+- 自定义命令分组和组内命令支持手动排序，重启后保留顺序。
 - 标签标题可选保留本地目录名或 SSH 主机名，不再显示 AI 任务名；悬停标签仍可查看当前任务。
 - 命令输出自动视图可以关闭。关闭后匹配的输出保留终端原有颜色与排版，手动打开的视图仍然可用。
 - 保存工作区布局，可选恢复 AI 对话。在 WSL 与 Linux 中，Codex 的 hook 未上报 ID 时，
@@ -122,6 +124,8 @@ Pebrel（原名 Nebula）把本地 Shell、远程主机、文件和 AI 命令行
   （`command_history_persist=0`）；多个实例同时保存也不再互相丢记录。
 
 ### 智能补齐
+
+行内补全模式下开启 `inline_shell_tab`，即可用 Tab 和 Shift+Tab 让 Shell 循环补全文件名，右方向键仍可接受历史命令建议。
 
 从当前 Git 仓库、项目脚本、SSH 配置和文件系统获取候选，第一次输入命令也能补齐。
 Windows 下还支持已注册的 WSL 发行版。这些候选由 Pebrel 自带的补齐引擎提供，
@@ -172,6 +176,9 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
 - 主机页、启动器、命令面板和 Quick Jump 均可按名称、地址、分组、标签和备注搜索 SSH 主机。
   空格分隔的关键词需同时匹配，搜索不区分大小写；启动入口现与主机页使用相同的搜索字段。
 - 保存主机、读取 SSH 配置别名、设置代理与跳板，支持私钥和交互式认证，并验证主机密钥。
+- 对信任的主机设置 `ForwardAgent yes`，允许远端 Shell 向本机系统 SSH 代理请求签名。此功能默认关闭。
+- 读取 OpenSSH 配置中的 TCP `RemoteForward` 规则。转发被拒绝或端口冲突时会提示，Shell 仍可使用；设置 `ExitOnForwardFailure yes` 后，转发失败会中止本次连接。
+- SSH 分屏会连接同一主机，并在已知时继承远端目录。按 `F2` 可重命名 SFTP 文件或文件夹。
 - SFTP 文件浏览、上传下载、文件夹传输、进度显示与取消；支持 Ctrl/Shift 选择后批量下载，
   悬停操作、远端复制粘贴及拖出下载。上传/下载快捷键要求远端文件列表获得焦点。
 - 加载期间预览远端 UTF-8 文档；完整校验后，可编辑并保存不超过 8 MiB 的文本，保留 BOM
@@ -258,21 +265,20 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
 
 ## 下载
 
-从 **[最新发布](https://github.com/Attiv/pebrel/releases/latest)** 选择对应安装包。本 fork 的 2.4.0 只发布 Windows 与 macOS 包。
+从 **[最新发布](https://github.com/Attiv/pebrel/releases/latest)** 选择对应安装包。本 fork 提供 Windows x64、ARM64 安装包和适用于 Apple Silicon 的 macOS 预览版。
 
 | 系统 | 架构 | 安装包 |
 | --- | --- | --- |
 | Windows 10 1809+ / 11 | x64 | `.exe` 安装器、`.zip` 便携包 |
 | Windows 11 | ARM64 | 安装器 `.exe`、便携 `.zip` |
 | macOS Preview，部署目标为 14+ | Apple Silicon / arm64 | `.dmg` |
-| macOS Preview，部署目标为 14+ | Intel / x64 | `.dmg` |
 
 安装包统一采用 `Pebrel-v<版本>-<系统>-<架构>` 命名，Windows 安装器以 `-setup.exe` 结尾。
-Windows 为正式版，Linux 与 macOS 文件名在扩展名前带有 `-preview` 标记。
+Windows 为正式版，macOS 文件名在扩展名前带有 `-preview` 标记。
 1.7.0 以前的历史发布还包含旧名称安装器，用于兼容旧版自动更新客户端。
 
 Windows 可运行安装器，或解压 ZIP 后启动 `pebrel.exe`，保留随包目录结构。
-Linux 可安装 DEB，或为 AppImage 添加执行权限。macOS 打开对应 DMG，把 Pebrel 拖入“应用程序”。
+macOS 打开 DMG，把 Pebrel 拖入“应用程序”。
 采用临时签名的 macOS 包首次启动可能需要在“系统设置 > 隐私与安全性”中选择“仍要打开”。
 原生 macOS CI 使用 macOS 26 runner，部署目标并不代表每个较早系统版本都已通过运行验证。
 

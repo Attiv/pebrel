@@ -1,6 +1,6 @@
 {
   "base": "v2.6.81",
-  "main": "d466fbc490aa5324f1dbb6294089cd7aa4f695a7",
+  "main": "bb784f6e01723643b1b2d388cd083f66a2f86897",
   "fixes": [
     {
       "id": "mouse-report-tracking-transition",

@@ -85,6 +85,8 @@ each agent's activity, and read its output without leaving the application.
 ### Terminals and Sessions
 
 - Sidebar or top tabs, draggable split panes, and per-pane working directories.
+- Swap a pane with a neighbor using `Ctrl+Alt+Shift+Arrow`. The session, scrollback and focus move together.
+- Reorder custom command groups and the commands within each group. Pebrel remembers the order after restart.
 - Optional tab titles keep the local directory or SSH host instead of the AI task
   name; hovering a tab still reveals the current task.
 - Automatic command output views can be switched off. Matched output then keeps the
@@ -141,6 +143,8 @@ each agent's activity, and read its output without leaving the application.
   the same time no longer lose each other's records.
 
 ### Intelligent Completion
+
+With Inline completion, enable `inline_shell_tab` to let the shell cycle filenames with Tab and Shift+Tab. Right Arrow still accepts a history suggestion.
 
 Get suggestions from your current Git repository, project scripts, SSH config,
 and filesystem—even when you have never run the command before. On Windows,
@@ -205,6 +209,9 @@ discover candidates from the current environment without matching prior commands
   searches are case-insensitive. The launchers now use the same metadata as the host library.
 - Saved hosts, SSH config aliases, proxy and jump-host options, private-key and
   keyboard-interactive authentication, and host-key verification.
+- For trusted hosts, `ForwardAgent yes` lets the remote shell request signatures from your system SSH agent. It is off by default.
+- TCP `RemoteForward` rules come from OpenSSH configuration. A rejected or conflicting rule shows a warning and leaves the shell usable unless you set `ExitOnForwardFailure yes`.
+- Split an SSH pane to open the same host in its known remote directory. Press `F2` to rename an SFTP file or folder.
 - SFTP browsing, uploads and downloads, folder transfers, progress, and cancellation.
   Ctrl/Shift selection enables batch downloads; hover actions, remote copy/paste and
   dragging files out are available. Upload/download shortcuts require file-list focus.
@@ -317,23 +324,21 @@ discover candidates from the current environment without matching prior commands
 
 ## Download
 
-Choose a package from the **[latest release](https://github.com/Attiv/pebrel/releases/latest)**. This fork’s 2.4.0 release publishes Windows and macOS packages only.
+Choose a package from the **[latest release](https://github.com/Attiv/pebrel/releases/latest)**. This fork ships Windows x64 and ARM64 packages and a macOS Preview for Apple Silicon.
 
 | System | Architecture | Packages |
 | --- | --- | --- |
 | Windows 10 1809+ / 11 | x64 | Installer `.exe`, portable `.zip` |
 | Windows 11 | ARM64 | Installer `.exe`, portable `.zip` |
 | macOS Preview, deployment target 14+ | Apple Silicon / arm64 | `.dmg` |
-| macOS Preview, deployment target 14+ | Intel / x64 | `.dmg` |
 
 Package names follow `Pebrel-v<version>-<system>-<architecture>`. Windows offers
-stable installers ending in `-setup.exe` and portable ZIPs. Linux and macOS are
-Preview builds, marked `-preview` before the extension. Historical releases before
+stable installers ending in `-setup.exe` and portable ZIPs. The macOS Preview
+has `-preview` before the extension. Historical releases before
 1.7.0 also included a legacy-named Windows installer for automatic-update compatibility.
 
 On Windows, run the installer or extract the ZIP and launch `pebrel.exe`, keeping
-the bundled directories together. On Linux, install the DEB or make the AppImage
-executable. On macOS, open the matching DMG and drag Pebrel into Applications.
+the bundled directories together. On macOS, open the DMG and drag Pebrel into Applications.
 Ad-hoc-signed macOS builds may require **Open Anyway** in **System Settings >
 Privacy & Security** on first launch. Native macOS CI uses macOS 26 runners; the
 deployment target alone does not establish validation on every older OS version.

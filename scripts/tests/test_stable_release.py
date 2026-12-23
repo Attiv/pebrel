@@ -570,6 +570,35 @@ class StableReleaseTests(unittest.TestCase):
         from scripts.stable_release import macos_package_matrix
         self.assertEqual([row["runner"] for row in macos_package_matrix(version)], ["macos-26"])
 
+    def test_270_release_validation_matches_the_scoped_package_manifest(self) -> None:
+        version = "2.7.0"
+        expected = (
+            "Pebrel-v2.7.0-macos-arm64-preview.dmg",
+            "Pebrel-v2.7.0-windows-x64.zip",
+            "Pebrel-v2.7.0-windows-x64-setup.exe",
+            "Pebrel-v2.7.0-windows-arm64.zip",
+            "Pebrel-v2.7.0-windows-arm64-setup.exe",
+        )
+        self.assertEqual(expected_asset_names(version), expected)
+        self.assertEqual([row["architecture"] for row in macos_package_matrix(version)], ["aarch64"])
+        for event in ("push", "workflow_call", "workflow_dispatch"):
+            native, release = plan_matrices(event, {"ref": "refs/tags/v2.7.0"},
+                                            release_validation=True, release_version=version)
+            self.assertEqual([row["os"] for row in native], ["windows-2022", "macos-26", "windows-11-arm"])
+            self.assertEqual(release, [{"os": "macos-26"}])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in expected:
+                write_fake_asset(root / name)
+            self.assertEqual(len(validate_assets(root, version)), 5)
+            for suffix in ("linux-x64-preview.deb", "macos-x64-preview.dmg",
+                           "android-universal-preview.apk", "relay-manual.tar.gz"):
+                extra = root / f"Pebrel-v{version}-{suffix}"
+                write_fake_asset(extra)
+                with self.assertRaisesRegex(StableReleaseError, "unexpected:"):
+                    validate_assets(root, version)
+                extra.unlink()
+
     def test_stable_workflow_exports_and_consumes_manifest_macos_matrix(self) -> None:
         workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/release.yml").read_text(encoding="utf-8")
         prepare = workflow.split("\n  prepare:\n", 1)[1].split("\n  linux:\n", 1)[0]
