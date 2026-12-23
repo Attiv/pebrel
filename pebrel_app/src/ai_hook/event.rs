@@ -279,6 +279,8 @@ pub struct AiHookEvent {
     /// during work, but cannot reopen an idle/completed turn.
     pub(super) legacy_attention: bool,
     pub(crate) codex_hooks: Option<CodexHookMode>,
+    pub(crate) local_transport: bool,
+    pub(crate) output_rate: Option<super::output_rate::Rate>,
     /// Identity supplied by our bridge on an authenticated SSH channel. Kept
     /// separate from local kernel PIDs; never used for host process queries.
     pub(crate) remote_process: Option<String>,

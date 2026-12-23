@@ -48,7 +48,11 @@ fn terminal_label_badges_switch_persists_and_updates_open_terminal_settings(
 
     let _fixture_guard = lock_theme_studio();
     let _guard = SettingsBytesGuard::capture();
-    pebrel_settings::persist_keys(&[("terminal_label_badges", "0".into())]).unwrap();
+    pebrel_settings::persist_keys(&[
+        ("terminal_label_badges", "0".into()),
+        ("agent_output_rate", "0".into()),
+    ])
+    .unwrap();
     cx.update(|cx| {
         gpui_component::init(cx);
         cx.set_global(crate::gpui_shell::config::Settings::load(ThemeName::Nord));
@@ -63,41 +67,60 @@ fn terminal_label_badges_switch_persists_and_updates_open_terminal_settings(
     let pane = pane_out.unwrap();
     cx.simulate_resize(gpui::size(px(1280.0), px(1600.0)));
     cx.update(|window, cx| window.draw(cx).clear(cx));
-    for expected in [true, false] {
-        let bounds = cx
-            .debug_bounds("nebula-switch-terminal_label_badges")
-            .expect("terminal label badges must have a real settings switch");
-        let viewport = cx.update(|window, _| window.viewport_size());
-        if bounds.top() < px(0.0) || bounds.bottom() > viewport.height {
-            let position = gpui::point(viewport.width / 2.0, viewport.height / 2.0);
-            cx.simulate_event(gpui::ScrollWheelEvent {
-                position,
-                delta: gpui::ScrollDelta::Pixels(gpui::point(
-                    px(0.0),
-                    position.y - bounds.center().y,
-                )),
-                touch_phase: gpui::TouchPhase::Moved,
-                modifiers: Default::default(),
-            });
+    for (key, selector) in [
+        ("terminal_label_badges", "nebula-switch-terminal_label_badges"),
+        ("agent_output_rate", "nebula-switch-agent_output_rate"),
+    ] {
+        for expected in [true, false] {
+            let bounds = cx
+                .debug_bounds(selector)
+                .expect("the terminal option must have a real settings switch");
+            let viewport = cx.update(|window, _| window.viewport_size());
+            if bounds.top() < px(0.0) || bounds.bottom() > viewport.height {
+                let position = gpui::point(viewport.width / 2.0, viewport.height / 2.0);
+                cx.simulate_event(gpui::ScrollWheelEvent {
+                    position,
+                    delta: gpui::ScrollDelta::Pixels(gpui::point(
+                        px(0.0),
+                        position.y - bounds.center().y,
+                    )),
+                    touch_phase: gpui::TouchPhase::Moved,
+                    modifiers: Default::default(),
+                });
+                cx.update(|window, cx| window.draw(cx).clear(cx));
+            }
+            let bounds = cx.debug_bounds(selector).unwrap();
+            assert!(bounds.top() >= px(0.0) && bounds.bottom() <= viewport.height);
+            cx.simulate_click(bounds.center(), gpui::Modifiers::default());
+            cx.run_until_parked();
+            if key == "agent_output_rate" {
+                assert_eq!(pane.read_with(cx, |pane, _| pane.runtime.agent_output_rate), expected);
+                assert_eq!(RuntimeSettings::load().agent_output_rate, expected);
+                assert_eq!(
+                    pane.read_with(cx, |_, cx| cx
+                        .global::<crate::gpui_shell::config::Settings>()
+                        .agent_output_rate),
+                    expected
+                );
+            } else {
+                assert_eq!(
+                    pane.read_with(cx, |pane, _| pane.runtime.terminal_label_badges),
+                    expected
+                );
+                assert_eq!(RuntimeSettings::load().terminal_label_badges, expected);
+                assert_eq!(
+                    pane.read_with(cx, |_, cx| {
+                        cx.global::<crate::gpui_shell::config::Settings>().terminal_label_badges
+                    }),
+                    expected
+                );
+            }
+            assert_eq!(
+                pane.read_with(cx, |pane, _| pane.setting_override(key)),
+                Some((expected, "0".into()))
+            );
             cx.update(|window, cx| window.draw(cx).clear(cx));
         }
-        let bounds = cx.debug_bounds("nebula-switch-terminal_label_badges").unwrap();
-        assert!(bounds.top() >= px(0.0) && bounds.bottom() <= viewport.height);
-        cx.simulate_click(bounds.center(), gpui::Modifiers::default());
-        cx.run_until_parked();
-        assert_eq!(pane.read_with(cx, |pane, _| pane.runtime.terminal_label_badges), expected);
-        assert_eq!(RuntimeSettings::load().terminal_label_badges, expected);
-        assert_eq!(
-            pane.read_with(cx, |_, cx| {
-                cx.global::<crate::gpui_shell::config::Settings>().terminal_label_badges
-            }),
-            expected
-        );
-        assert_eq!(
-            pane.read_with(cx, |pane, _| pane.setting_override("terminal_label_badges")),
-            Some((expected, "0".into()))
-        );
-        cx.update(|window, cx| window.draw(cx).clear(cx));
     }
 }
 

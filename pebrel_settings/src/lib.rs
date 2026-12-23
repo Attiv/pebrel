@@ -911,6 +911,7 @@ pub struct RuntimeSettings {
     pub ligatures: Ligatures,
     /// Cosmetic log/Agent label badges; opt-in and applied to open terminals.
     pub terminal_label_badges: bool,
+    pub agent_output_rate: bool,
     pub text_antialiasing: TextAntialiasing,
     pub cursor_shape: Option<CursorShapeName>,
     pub cursor_blink: Option<bool>,
@@ -1125,6 +1126,7 @@ impl RuntimeSettings {
                 .unwrap_or_default(),
             ctrl_wheel_font_zoom: raw.bool_on("ctrl_wheel_font_zoom").unwrap_or(true),
             terminal_label_badges: raw.bool_on("terminal_label_badges").unwrap_or(false),
+            agent_output_rate: raw.bool_on("agent_output_rate").unwrap_or(false),
             automatic_command_views: raw.bool_on("automatic_command_views").unwrap_or(true),
             ligatures: raw
                 .value("ligatures")

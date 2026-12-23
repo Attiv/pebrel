@@ -306,3 +306,30 @@ test("the installed module delivers literal arguments through a real helper proc
   });
   assert.equal(stdout, "");
 });
+
+test("V1 counts each assistant message once, without prior turns, inputs or foreign sessions", async () => {
+  const b = await bridge();
+  await b.emit("message.updated", prompt("main", "u1"));
+  for (const [id, output] of [["a", 1], ["a", 12], ["b", 8]]) {
+    await b.emit("message.updated", { info: { role: "assistant", sessionID: "main", parentID: "u1", id, tokens: { input: 900, output } } });
+  }
+  await b.emit("message.updated", { info: { role: "assistant", sessionID: "child", id: "c", tokens: { output: 200 } } });
+  await b.emit("session.idle", { sessionID: "main" });
+  assert.equal(b.sent.at(-1).output_tokens, 20);
+  assert.ok(b.sent.at(-1).duration_ms >= 0);
+  await b.emit("message.updated", prompt("main", "u2"));
+  await b.emit("session.idle", { sessionID: "main" });
+  assert.equal(b.sent.at(-1).output_tokens, undefined);
+});
+
+test("V2 counts steps, not duplicate events or session-wide usage", async (t) => {
+  const b = await v2();
+  t.after(b.cleanup);
+  await b.emit("session.execution.started", { sessionID: "main" });
+  for (const id of ["one", "one", "two"]) {
+    await b.emit("session.step.ended", { sessionID: "main", tokens: { output: 10 } }, { id });
+  }
+  await b.emit("session.usage.updated", { sessionID: "main", tokens: { output: 700 } });
+  await b.emit("session.execution.succeeded", { sessionID: "main" });
+  assert.equal(b.sent.at(-1).output_tokens, 20);
+});

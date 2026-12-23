@@ -162,6 +162,7 @@ impl TerminalView {
                 });
             }
         }
+        self.observe_output_rate(event, cx);
         self.sync_program_progress(cx);
         let status = self.agent_activity.status();
         self.confirmation.observe_waiting(status == AgentStatus::Blocked);

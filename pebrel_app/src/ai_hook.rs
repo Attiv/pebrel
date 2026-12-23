@@ -129,6 +129,7 @@ mod unix;
 pub use unix::spawn_gpui_server;
 
 mod local;
+pub(crate) use local::output_rate;
 #[cfg(windows)]
 mod windows;
 

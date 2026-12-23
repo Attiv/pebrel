@@ -245,7 +245,7 @@
     "search": {
       "terms": {
         "application": "application app update version github support",
-        "appearance": "appearance ligatures theme custom template import export font opacity background blur language shader wgsl terminal effects effect video gif cursor smooth motion icon dim inactive panes scrollback scrolling speed history ctrl wheel zoom glsl rounded terminal labels badges radius logs",
+        "appearance": "appearance ligatures theme custom template import export font opacity background blur language shader wgsl terminal effects effect video gif cursor smooth motion icon dim inactive panes scrollback scrolling speed history ctrl wheel zoom glsl rounded terminal labels badges radius logs TPS output rate tok/s",
         "profiles": "profiles shell terminal completion command history clear disk save persist startup environment refresh path ai message notifications toast alerts bell duration timeout persistent auto-dismiss automatic command output views render structured",
         "providers": "providers provider ai api prediction prompt suggestions command ai search completion",
         "ssh": "ssh host remote connection",
@@ -398,6 +398,8 @@
       }
     },
     "appearance": {
+      "agent_output_rate": "Show AI output rate (TPS)",
+      "agent_output_rate_description": "Show the average output rate per local CLI turn in the title, including tool waits. Requires the CLI hook. Hidden when usage is unavailable.",
       "terminal_label_badges": "Rounded terminal labels",
       "terminal_label_badges_description": "Highlight structured INFO/WARN/ERROR log labels and Codex/Claude Code tool headings. Applies immediately; original text and copied content stay unchanged.",
       "background_color_description": "Overrides the terminal background supplied by the theme. This also changes the color reported to applications by OSC 11, which TUIs use to choose light or dark mode.",

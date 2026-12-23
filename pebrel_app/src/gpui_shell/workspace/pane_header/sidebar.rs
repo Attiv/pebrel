@@ -69,10 +69,12 @@ impl NebulaWorkspace {
         let title = if self.settings_open {
             language.text(Message::CommonSettings).into()
         } else if let Some(pane) = pane {
-            pane.custom_name
+            let title = pane
+                .custom_name
                 .as_deref()
                 .map(SharedString::from)
-                .unwrap_or_else(|| self.pane_title(&pane.view, cx, cx.theme().is_dark()).text)
+                .unwrap_or_else(|| self.pane_title(&pane.view, cx, cx.theme().is_dark()).text);
+            pane.view.read(cx).with_output_rate(title, cx, false)
         } else if self.tabs.is_empty() {
             SharedString::default()
         } else {

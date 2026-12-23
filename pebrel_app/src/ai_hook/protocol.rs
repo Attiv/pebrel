@@ -399,6 +399,15 @@ fn parse_envelope_with_transport(bytes: &[u8], local_transport: bool) -> Option<
         })
         .flatten();
     Some(AiHookEvent {
+        local_transport,
+        output_rate: (local_transport && source == "opencode")
+            .then(|| {
+                super::output_rate::Rate::new(
+                    payload["output_tokens"].as_u64()?,
+                    payload["duration_ms"].as_u64()?,
+                )
+            })
+            .flatten(),
         codex_hooks,
         remote_process: None,
         remote_context: None,

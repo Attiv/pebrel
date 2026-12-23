@@ -459,6 +459,7 @@ impl TerminalView {
             active_run: None,
             last_run: None,
             agent_activity: Default::default(),
+            output_rate: Default::default(),
             remote_activity: Default::default(),
             program_status: None,
             program_status_seen: false,
