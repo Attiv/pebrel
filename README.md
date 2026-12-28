@@ -91,6 +91,7 @@ each agent's activity, and read its output without leaving the application.
   name; hovering a tab still reveals the current task.
 - Automatic command output views can be switched off. Matched output then keeps the
   terminal's own colors and layout, and views opened by hand still work.
+- Recognized Hive and HBase prompts get a blue background without moving commands or the cursor. Four or more consecutive identical `WARN` or `INFO` records show a right-aligned count; click the count to expand or collapse all of them. Search and copy keep the original text.
 - Saved workspace layouts and optional AI conversation restoration. On WSL and
   Linux, Codex session metadata can supply an ID when its hook has not reported one.
 - Native Windows Codex identity refreshes share a background helper with startup
