@@ -210,6 +210,7 @@ discover candidates from the current environment without matching prior commands
 - Saved hosts, SSH config aliases, proxy and jump-host options, private-key and
   keyboard-interactive authentication, and host-key verification.
 - For trusted hosts, `ForwardAgent yes` lets the remote shell request signatures from your system SSH agent. It is off by default.
+- Direct SSH connections honor `BindAddress` or `BindInterface` from your OpenSSH configuration.
 - TCP `RemoteForward` rules come from OpenSSH configuration. A rejected or conflicting rule shows a warning and leaves the shell usable unless you set `ExitOnForwardFailure yes`.
 - Split an SSH pane to open the same host in its known remote directory. Press `F2` to rename an SFTP file or folder.
 - SFTP browsing, uploads and downloads, folder transfers, progress, and cancellation.
@@ -281,6 +282,7 @@ discover candidates from the current environment without matching prior commands
 ### A Native, Configurable Interface
 
 - GPU-accelerated GPUI interface, light and dark themes, backgrounds, and opacity controls.
+- Capture a Pebrel window with `pebrel ctl shot` on Windows, macOS and Linux X11. Use `--before` for a side-by-side comparison or `--highlight` for a release entry; screenshots are not redacted. Set live tab colors with `pebrel tab color` or the Runtime API.
 - Application icon palettes and eleven UI language choices with English fallback
   for untranslated text.
 - Workspace dialogs, command feedback, Git/SVN controls and default notifications

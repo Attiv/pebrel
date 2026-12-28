@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::fmt::{self, Display, Formatter};
 use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
-use std::num::NonZeroUsize;
+use std::num::{NonZeroU32, NonZeroUsize};
 use std::sync::Arc;
 use std::sync::OnceLock;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
@@ -20,11 +20,13 @@ use crate::grid::Dimensions as _;
 use crate::index::{Column, Line};
 use crate::osc_cwd::OscEvent;
 use crate::sync::FairMutex;
-use crate::term::Term;
+use crate::term::{Term, TermMode};
 use crate::{thread, tty};
 use vte::ansi;
 
-/// Max bytes to read from the PTY before forced terminal synchronization.
+mod writer;
+
+/// ConPTY pipe capacity and the final output drain target on child exit.
 pub(crate) const READ_BUFFER_SIZE: usize = 0x10_0000;
 
 /// Max bytes to read from the PTY while the terminal is locked.
@@ -95,19 +97,17 @@ fn trace_terminal_state<U: EventListener>(stage: &str, terminal: &Term<U>) {
     );
 }
 
-/// One coalesced resize waiting at a stream boundary.
-///
-/// `notify_pty` distinguishes a full commit from a grid-only preview.
+/// The last PTY commit and, only if newer, a grid-only preview.
 #[derive(Copy, Clone, Debug)]
-struct PendingResize {
-    window_size: WindowSize,
-    notify_pty: bool,
+enum PendingResize {
+    Commit { size: WindowSize, preview: Option<WindowSize> },
+    Preview(WindowSize),
 }
 
 /// Resolve a full PTY commit (`None` preview) or a grid-only preview under the
 /// terminal lock. The alternate screen crops cells and resets scroll margins;
-/// a cancelled drag gets no child redraw. Restore the committed geometry only
-/// if the application entered the alternate screen during a primary preview.
+/// a cancelled drag gets no child redraw. Apply the result with
+/// [`Term::resize_with_pty`] so a screen switch can end the preview immediately.
 pub fn grid_resize_target<T>(
     terminal: &Term<T>,
     pty_size: WindowSize,
@@ -520,8 +520,8 @@ pub enum Msg {
 pub struct EventLoop<T: tty::EventedPty, U: EventListener> {
     poll: Arc<Poller>,
     pty: T,
-    rx: PeekableReceiver<Msg>,
-    tx: Sender<Msg>,
+    rx: PeekableReceiver<LocalMessage>,
+    tx: Sender<LocalMessage>,
     terminal: Arc<FairMutex<Term<U>>>,
     event_proxy: U,
     drain_on_exit: bool,
@@ -561,7 +561,7 @@ where
     }
 
     pub fn channel(&self) -> EventLoopSender {
-        EventLoopSender { sender: self.tx.clone(), poller: self.poll.clone() }
+        EventLoopSender { sender: Destination::Pty(self.tx.clone()), poller: self.poll.clone() }
     }
 
     /// Bind in-band hook delivery to this PTY before its reader starts.
@@ -573,38 +573,28 @@ where
     ///
     /// Returns `Err(())` on shutdown. Coalesce sizes until the old geometry drains.
     fn drain_recv_channel(&mut self, state: &mut State) -> Result<(), ()> {
-        // Resize storms (live window drags) queue faster than
-        // ResizePseudoConsole drains them — the console host performs a full
-        // viewport reflow per call. Within one drain only the newest size
-        // matters: intermediate sizes carry no information (the next message
-        // supersedes them), and the final size is never dropped because it is
-        // always the last one seen. The slower the host reflows, the more
-        // sizes pile up per drain and the harder the coalescing works.
-        //
-        // Grid-only and full resizes coalesce into the same slot, and a full
-        // resize never loses to a later grid-only one: the child must still be
-        // told about the geometry it is already producing output for. The
-        // reverse is fine — a full resize supersedes a pending grid-only one,
-        // because it reflows the grid too.
+        // A drag can queue several sizes during one ResizePseudoConsole.
+        // Only coalesce messages with the same destination: a new commit
+        // supersedes all earlier previews, but not the other way around.
         let resize = &mut state.pending_resize;
-        while let Some(msg) = self.rx.recv() {
+        while let Some(LocalMessage { msg, mouse }) = self.rx.recv() {
             match msg {
-                Msg::Input(input) => state.write_list.push_back(input),
-                Msg::Resize(window_size) => {
-                    *resize = Some(PendingResize { window_size, notify_pty: true })
+                Msg::Input(input) => state.write_list.push_back((input, mouse)),
+                Msg::Resize(size) => {
+                    *resize = Some(PendingResize::Commit { size, preview: None });
                 },
-                Msg::ResizeGrid(window_size) => {
-                    let notify_pty = resize.is_some_and(|pending| pending.notify_pty);
-                    *resize = Some(PendingResize { window_size, notify_pty });
+                Msg::ResizeGrid(size) => match resize {
+                    Some(PendingResize::Commit { preview, .. }) => *preview = Some(size),
+                    _ => *resize = Some(PendingResize::Preview(size)),
                 },
                 Msg::CellMetrics(window_size) => {
                     // Metrics only: the console keeps its geometry, but the
                     // stream can now answer cell-size queries — including ones
                     // that arrived before the first layout.
                     // A later commit must not restore stale cell metrics.
-                    if let Some(pending) = resize {
-                        pending.window_size.cell_width = window_size.cell_width;
-                        pending.window_size.cell_height = window_size.cell_height;
+                    if let Some(PendingResize::Commit { size, .. }) = resize {
+                        size.cell_width = window_size.cell_width;
+                        size.cell_height = window_size.cell_height;
                     }
                     state.stream.resize_and_answer(window_size, &self.event_proxy);
                 },
@@ -655,14 +645,18 @@ where
         let mut unprocessed = 0;
         let mut processed = 0;
         let mut parser_input_bytes = 0;
+        let mut read_error = None;
 
         // Reserve the next terminal lock for PTY reading.
         let _terminal_lease = Some(self.terminal.lease());
         let mut terminal = None;
 
         loop {
-            // Read from the PTY.
-            match self.pty.reader().read(&mut buf[unprocessed..]) {
+            // Apply the remaining grid budget before reading. A single drain of
+            // the Windows pipe can otherwise hand us its entire 1 MiB backlog.
+            let limit = buf.len().min(MAX_LOCKED_READ - processed);
+            let before = unprocessed;
+            match self.pty.reader().read(&mut buf[unprocessed..limit]) {
                 // This is received on Windows/macOS when no more data is readable from the PTY.
                 Ok(0) if unprocessed == 0 => break,
                 Ok(got) => {
@@ -695,16 +689,24 @@ where
                             break;
                         }
                     },
-                    _ => return Err(err),
+                    // A hangup can follow valid bytes while the grid is busy.
+                    // Commit the prefix and its wakeup before reporting the error.
+                    _ if unprocessed == 0 => {
+                        read_error = Some(err);
+                        break;
+                    },
+                    _ => read_error = Some(err),
                 },
             }
 
-            // Attempt to lock the terminal.
+            // A grid lease already reserves our turn. If no more bytes are
+            // available, park on the grid rather than spinning on an empty PTY
+            // until the renderer releases it. A caller may pass a small buffer.
+            let drained = before == unprocessed;
             let terminal = match &mut terminal {
                 Some(terminal) => terminal,
                 None => terminal.insert(match self.terminal.try_lock_unfair() {
-                    // Force block if we are at the buffer size limit.
-                    None if unprocessed >= READ_BUFFER_SIZE => self.terminal.lock_unfair(),
+                    None if drained || unprocessed == limit => self.terminal.lock_unfair(),
                     None => continue,
                     Some(terminal) => terminal,
                 }),
@@ -723,7 +725,7 @@ where
             unprocessed = 0;
 
             // Assure we're not blocking the terminal too long unnecessarily.
-            if processed >= MAX_LOCKED_READ {
+            if read_error.is_some() || processed >= MAX_LOCKED_READ {
                 break;
             }
         }
@@ -732,6 +734,10 @@ where
         // markers on both sides. Wire bytes alone can hide a committed prefix.
         if state.stream.sync_bytes_count() < parser_input_bytes && processed > 0 {
             self.event_proxy.send_event(Event::Wakeup);
+        }
+
+        if let Some(error) = read_error {
+            return Err(error);
         }
 
         // Boot profiling: a readable wake that carried no bytes is the
@@ -747,64 +753,27 @@ where
         Ok(processed)
     }
 
-    #[inline]
-    fn pty_write(&mut self, state: &mut State) -> io::Result<()> {
-        state.ensure_next();
-
-        'write_many: while let Some(mut current) = state.take_current() {
-            'write_one: loop {
-                match self.pty.writer().write(current.remaining_bytes()) {
-                    Ok(0) => {
-                        state.set_current(Some(current));
-                        break 'write_many;
-                    },
-                    Ok(n) => {
-                        {
-                            use std::sync::atomic::{AtomicUsize, Ordering};
-                            static WRITES: AtomicUsize = AtomicUsize::new(0);
-                            let index = WRITES.fetch_add(1, Ordering::Relaxed);
-                            if index < 12 {
-                                let shown = &current.remaining_bytes()[..n.min(200)];
-                                crate::pty_trace(&format!(
-                                    "conin write {index} ({n} bytes): {}",
-                                    shown.escape_ascii()
-                                ));
-                            }
-                        }
-                        current.advance(n);
-                        if current.finished() {
-                            state.goto_next();
-                            break 'write_one;
-                        }
-                    },
-                    Err(err) => {
-                        state.set_current(Some(current));
-                        match err.kind() {
-                            ErrorKind::Interrupted | ErrorKind::WouldBlock => break 'write_many,
-                            _ => return Err(err),
-                        }
-                    },
-                }
-            }
-        }
-
-        Ok(())
+    pub fn spawn(self) -> JoinHandle<(Self, State)> {
+        self.try_spawn().expect("thread spawn works")
     }
 
-    pub fn spawn(mut self) -> JoinHandle<(Self, State)> {
-        thread::spawn_named("PTY reader", move || {
+    /// Preserve the existing spawn API for callers which cannot propagate I/O
+    /// errors, but let the application fail an individual pane under pressure.
+    pub fn try_spawn(mut self) -> io::Result<JoinHandle<(Self, State)>> {
+        thread::try_spawn_named("PTY reader", move || {
             let mut state = State::default();
             if let Some(token) = self.remote_hook_token.take() {
                 state.stream.set_remote_hook_token(token);
             }
-            let mut buf = [0u8; READ_BUFFER_SIZE];
+            let mut buf = [0u8; MAX_LOCKED_READ];
 
             let poll_opts = PollMode::Level;
             let mut interest = PollingEvent::readable(0);
 
             // Register TTY through EventedRW interface.
             if let Err(err) = unsafe { self.pty.register(&self.poll, interest, poll_opts) } {
-                error!("Event loop registration error: {err}");
+                self.report_failure(format!("PTY registration failed: {err}"));
+                let _ = self.pty.deregister(&self.poll);
                 return (self, state);
             }
 
@@ -880,23 +849,15 @@ where
 
                 let child_ready =
                     events.iter().any(|event| event.key == tty::PTY_CHILD_EVENT_TOKEN);
+                let mut resume_mouse = false;
                 if state.needs_write() && !child_ready {
-                    // Fresh input can try the nonblocking writer immediately. After
-                    // backpressure, retry only once per writable batch, before reads.
-                    let mut writable = !interest.writable;
-                    for event in
-                        events.iter().filter(|event| event.key == tty::PTY_READ_WRITE_TOKEN)
-                    {
-                        if event.is_interrupt() {
-                            writable = false;
-                            break;
-                        }
-                        writable |= event.writable;
-                    }
-                    if writable && let Err(err) = self.pty_write(&mut state) {
-                        error!("Error writing to PTY in event loop: {err}");
-                        failure = Some(format!("PTY write failed: {err}"));
-                        break 'event_loop;
+                    match self.write_ready_prefix(&mut state, &events, interest.writable) {
+                        Ok(deferred) => resume_mouse = deferred,
+                        Err(err) => {
+                            error!("Error writing to PTY in event loop: {err}");
+                            failure = Some(format!("PTY write failed: {err}"));
+                            break 'event_loop;
+                        },
                     }
                 }
 
@@ -912,6 +873,15 @@ where
                             },
                             Ok(_) if child_ready => continue,
                             Ok(_) => break None,
+                            // The slave can close between a PTY commit and
+                            // its queued preview. Wait for the normal exit
+                            // event, just like the ordinary readable path.
+                            #[cfg(target_os = "linux")]
+                            Err(err) if err.raw_os_error() == Some(libc::EIO) => {
+                                state.pending_resize = None;
+                                resume_mouse = false;
+                                break None;
+                            },
                             Err(err) => {
                                 error!("PTY read before resize failed: {err}");
                                 failure = Some(format!("PTY read before resize failed: {err}"));
@@ -923,7 +893,16 @@ where
                     None
                 };
 
-                if let Some(PendingResize { window_size, notify_pty }) = resize {
+                if let Some(resize) = resize {
+                    let (window_size, notify_pty) = match resize {
+                        PendingResize::Preview(size) => (size, false),
+                        PendingResize::Commit { size, preview } => {
+                            // Drain output from the PTY commit before applying
+                            // the newer grid preview on the next turn.
+                            state.pending_resize = preview.map(PendingResize::Preview);
+                            (size, true)
+                        },
+                    };
                     // Match ConPTY's order: reflow the client model
                     // first, then ask ConPTY to resize. ResizePseudoConsole is
                     // synchronous; repaint bytes it produces are consumed by
@@ -943,7 +922,7 @@ where
                         let preview = (!notify_pty).then_some(window_size);
                         if let Some(size) = grid_resize_target(&terminal, committed, preview) {
                             trace_terminal_state("before-resize", &terminal);
-                            terminal.resize(size);
+                            terminal.resize_with_pty(size, committed);
                             trace_terminal_state(
                                 if notify_pty { "after-resize" } else { "after-resize-grid" },
                                 &terminal,
@@ -1023,6 +1002,7 @@ where
                                     // blocking.
                                     #[cfg(target_os = "linux")]
                                     if err.raw_os_error() == Some(libc::EIO) {
+                                        resume_mouse = false;
                                         continue;
                                     }
 
@@ -1036,13 +1016,24 @@ where
                     }
                 }
 
+                // One output turn is enough: a continuous redraw must not
+                // starve clicks or the keys queued behind them.
+                if resume_mouse && let Err(err) = self.pty_write(&mut state) {
+                    error!("Error writing to PTY in event loop: {err}");
+                    failure = Some(format!("PTY write failed: {err}"));
+                    break 'event_loop;
+                }
+
                 // Register write interest if necessary.
                 let needs_write = state.needs_write();
                 if needs_write != interest.writable {
                     interest.writable = needs_write;
 
                     // Re-register with new interest.
-                    self.pty.reregister(&self.poll, interest, poll_opts).unwrap();
+                    if let Err(err) = self.pty.reregister(&self.poll, interest, poll_opts) {
+                        failure = Some(format!("PTY interest update failed: {err}"));
+                        break 'event_loop;
+                    }
                 }
             }
 
@@ -1050,9 +1041,7 @@ where
             // app's existing teardown runs (`exit()` triggers `Event::Exit`).
             // The child-exit and shutdown paths leave `failure` unset.
             if let Some(reason) = failure {
-                self.event_proxy.send_event(Event::PtyFailure(reason));
-                self.terminal.lock().exit();
-                self.event_proxy.send_event(Event::Wakeup);
+                self.report_failure(reason);
             }
 
             // The evented instances are not dropped here so deregister them explicitly.
@@ -1061,12 +1050,33 @@ where
             (self, state)
         })
     }
+
+    fn report_failure(&self, reason: String) {
+        error!("{reason}");
+        self.event_proxy.send_event(Event::PtyFailure(reason));
+        self.terminal.lock().exit();
+        self.event_proxy.send_event(Event::Wakeup);
+    }
 }
 
 /// Helper type which tracks how much of a buffer has been written.
 struct Writing {
     source: Cow<'static, [u8]>,
+    mouse: Option<MouseBatch>,
     written: usize,
+}
+
+#[derive(Clone, Copy)]
+struct MouseBatch {
+    generation: u64,
+    report_len: NonZeroU32,
+    required: TermMode,
+}
+
+impl MouseBatch {
+    fn allowed(&self, (generation, mode): (u64, TermMode)) -> bool {
+        generation == self.generation && mode.intersects(self.required)
+    }
 }
 
 pub struct Notifier(pub EventLoopSender);
@@ -1093,6 +1103,36 @@ impl event::OnResize for Notifier {
 }
 
 impl Notifier {
+    /// Only application mouse reports are bound to a negotiated generation.
+    /// Literal text, key sequences and protocol replies never use this path.
+    /// Repeat a single report `count` times with one transport wakeup.
+    pub fn notify_mouse_report(&self, report: Vec<u8>, generation: u64, count: usize) {
+        self.send_mouse(report, generation, count, TermMode::MOUSE_MODE);
+    }
+
+    /// Switching motion levels preserves held buttons but can revoke hover
+    /// or drag. Recheck the specific capability when the PTY becomes writable.
+    pub fn notify_mouse_motion(&self, report: Vec<u8>, generation: u64, drag: bool) {
+        let mut required = TermMode::MOUSE_MOTION;
+        if drag {
+            required |= TermMode::MOUSE_DRAG;
+        }
+        self.send_mouse(report, generation, 1, required);
+    }
+
+    fn send_mouse(&self, report: Vec<u8>, generation: u64, count: usize, required: TermMode) {
+        let Some(report_len) = u32::try_from(report.len()).ok().and_then(NonZeroU32::new) else {
+            return;
+        };
+        let bytes = match count {
+            0 => return,
+            1 => report,
+            _ => report.repeat(count),
+        };
+        let mouse = MouseBatch { generation, report_len, required };
+        let _ = self.0.enqueue(Msg::Input(bytes.into()), Some(mouse));
+    }
+
     /// Preview `window_size` on the primary grid without resizing the child.
     /// See [`Msg::ResizeGrid`] for why the two halves are split.
     pub fn on_resize_grid(&mut self, window_size: WindowSize) {
@@ -1133,9 +1173,20 @@ impl std::error::Error for EventLoopSendError {
     }
 }
 
+struct LocalMessage {
+    msg: Msg,
+    mouse: Option<MouseBatch>,
+}
+
+#[derive(Clone)]
+enum Destination {
+    Pty(Sender<LocalMessage>),
+    Standalone(Sender<Msg>),
+}
+
 #[derive(Clone)]
 pub struct EventLoopSender {
-    sender: Sender<Msg>,
+    sender: Destination,
     poller: Arc<Poller>,
 }
 
@@ -1143,11 +1194,25 @@ impl EventLoopSender {
     /// 为非 PTY 传输创建消息通道，继续复用应用既有的输入、缩放和关闭协议。
     pub fn standalone() -> io::Result<(Self, Receiver<Msg>)> {
         let (sender, receiver) = mpsc::channel();
-        Ok((Self { sender, poller: Arc::new(Poller::new()?) }, receiver))
+        Ok((
+            Self { sender: Destination::Standalone(sender), poller: Arc::new(Poller::new()?) },
+            receiver,
+        ))
     }
 
     pub fn send(&self, msg: Msg) -> Result<(), EventLoopSendError> {
-        self.sender.send(msg).map_err(EventLoopSendError::Send)?;
+        self.enqueue(msg, None)
+    }
+
+    fn enqueue(&self, msg: Msg, mouse: Option<MouseBatch>) -> Result<(), EventLoopSendError> {
+        match &self.sender {
+            Destination::Pty(sender) => sender
+                .send(LocalMessage { msg, mouse })
+                .map_err(|error| EventLoopSendError::Send(mpsc::SendError(error.0.msg)))?,
+            Destination::Standalone(sender) => {
+                sender.send(msg).map_err(EventLoopSendError::Send)?
+            },
+        }
         self.poller.notify().map_err(EventLoopSendError::Io)
     }
 
@@ -1157,7 +1222,10 @@ impl EventLoopSender {
     /// input must be swallowed instead of reaching some other pane's shell.
     pub fn sink() -> Self {
         let (sender, _) = mpsc::channel();
-        Self { sender, poller: Arc::new(Poller::new().expect("create sink poller")) }
+        Self {
+            sender: Destination::Standalone(sender),
+            poller: Arc::new(Poller::new().expect("create sink poller")),
+        }
     }
 }
 
@@ -1167,7 +1235,7 @@ impl EventLoopSender {
 /// would otherwise be mutated on the `EventLoop` goes here.
 #[derive(Default)]
 pub struct State {
-    write_list: VecDeque<Cow<'static, [u8]>>,
+    write_list: VecDeque<(Cow<'static, [u8]>, Option<MouseBatch>)>,
     writing: Option<Writing>,
     pending_resize: Option<PendingResize>,
     stream: StreamProcessor,
@@ -1207,8 +1275,8 @@ impl State {
 
 impl Writing {
     #[inline]
-    fn new(c: Cow<'static, [u8]>) -> Writing {
-        Writing { source: c, written: 0 }
+    fn new((source, mouse): (Cow<'static, [u8]>, Option<MouseBatch>)) -> Writing {
+        Writing { source, mouse, written: 0 }
     }
 
     #[inline]
@@ -1258,700 +1326,10 @@ impl<T> PeekableReceiver<T> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+mod startup_failure_tests;
 
-    use crate::event::VoidListener;
-    use crate::term::Config;
-    use crate::term::test::TermSize;
-
-    #[test]
-    fn shell_return_restores_application_input_modes_at_every_chunk_boundary() {
-        use crate::term::TermMode;
-        let enabled = b"\x1b]133;A\x07\x1b]133;C\x07\x1b[>31u\x1b[?1000h\x1b[?1006h\x1b[?1004h";
-        for ending in [b"\x1b]133;D;1\x07".as_slice(), b"\x1b]133;A\x07"] {
-            for split in 0..=ending.len() {
-                let mut term = Term::new(
-                    Config { kitty_keyboard: true, ..Config::default() },
-                    &TermSize::new(20, 2),
-                    VoidListener,
-                );
-                let mut stream = StreamProcessor::default();
-                stream.feed(&mut term, &VoidListener, enabled);
-                assert!(
-                    term.mode()
-                        .contains(TermMode::REPORT_ALL_KEYS_AS_ESC | TermMode::MOUSE_REPORT_CLICK)
-                );
-                stream.feed(&mut term, &VoidListener, &ending[..split]);
-                stream.feed(&mut term, &VoidListener, &ending[split..]);
-                assert!(
-                    !term.mode().intersects(
-                        TermMode::KITTY_KEYBOARD_PROTOCOL
-                            | TermMode::MOUSE_MODE
-                            | TermMode::SGR_MOUSE
-                            | TermMode::FOCUS_IN_OUT
-                    ),
-                    "{ending:?}, split {split}"
-                );
-                stream.feed(&mut term, &VoidListener, b"\x1b[>1u\x1b[<u");
-                assert!(!term.mode().intersects(TermMode::KITTY_KEYBOARD_PROTOCOL));
-            }
-        }
-    }
-
-    #[test]
-    fn resize_services_input_between_full_reads_before_committing_the_new_width() {
-        // Only channel notifications wake this controller. The final full read
-        // leaves a quiet PTY, so the loop must probe it again without a new event.
-        #[derive(Default)]
-        struct Burst {
-            sender: Option<EventLoopSender>,
-            reads: usize,
-            writes: Vec<(usize, Vec<u8>)>,
-            resized: Option<Sender<(usize, u16)>>,
-        }
-        impl tty::EventedReadWrite for Burst {
-            type Reader = Self;
-            type Writer = Self;
-
-            unsafe fn register(
-                &mut self,
-                _: &Arc<Poller>,
-                _: PollingEvent,
-                _: PollMode,
-            ) -> io::Result<()> {
-                Ok(())
-            }
-            fn reregister(
-                &mut self,
-                _: &Arc<Poller>,
-                _: PollingEvent,
-                _: PollMode,
-            ) -> io::Result<()> {
-                Ok(())
-            }
-            fn deregister(&mut self, _: &Arc<Poller>) -> io::Result<()> {
-                Ok(())
-            }
-            fn reader(&mut self) -> &mut Self {
-                self
-            }
-            fn writer(&mut self) -> &mut Self {
-                self
-            }
-        }
-        impl tty::EventedPty for Burst {
-            fn next_child_event(&mut self) -> Option<tty::ChildEvent> {
-                None
-            }
-        }
-        impl event::OnResize for Burst {
-            fn on_resize(&mut self, size: WindowSize) {
-                self.resized.as_ref().unwrap().send((self.reads, size.num_cols)).unwrap();
-            }
-        }
-        impl Read for Burst {
-            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-                self.reads += 1;
-                let tx = self.sender.as_ref().unwrap();
-                if self.reads == 1 {
-                    tx.send(Msg::Input(Cow::Borrowed(b"a"))).unwrap();
-                    tx.send(Msg::ResizeGrid(WindowSize { num_cols: 30, ..SIZE })).unwrap();
-                    tx.send(Msg::Input(Cow::Borrowed(b"b"))).unwrap();
-                } else if self.reads >= 3 {
-                    return Err(ErrorKind::WouldBlock.into());
-                }
-                buf[..MAX_LOCKED_READ].fill(0);
-                if self.reads == 2 {
-                    buf[..8].copy_from_slice(b"\x1b[1;25HX");
-                }
-                Ok(MAX_LOCKED_READ)
-            }
-        }
-        impl Write for Burst {
-            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-                self.writes.push((self.reads, bytes.to_vec()));
-                Ok(bytes.len())
-            }
-            fn flush(&mut self) -> io::Result<()> {
-                Ok(())
-            }
-        }
-
-        const SIZE: WindowSize =
-            WindowSize { num_cols: 25, num_lines: 8, cell_width: 9, cell_height: 19 };
-        let term = Term::new(Config::default(), &TermSize::new(20, 8), VoidListener);
-        let mut controller = EventLoop::new(
-            Arc::new(FairMutex::new(term)),
-            VoidListener,
-            Burst::default(),
-            false,
-            false,
-        )
-        .unwrap();
-        let sender = controller.channel();
-        let (tx, rx) = mpsc::channel();
-        controller.pty.sender = Some(sender.clone());
-        controller.pty.resized = Some(tx);
-        sender.send(Msg::Resize(SIZE)).unwrap();
-        let thread = controller.spawn();
-        let resized = rx.recv_timeout(Duration::from_secs(5));
-        sender.send(Msg::Shutdown).unwrap();
-        let (controller, _) = thread.join().unwrap();
-        assert_eq!(controller.pty.writes, [(1, vec![b'a']), (1, vec![b'b'])]);
-        assert_eq!(resized.unwrap(), (3, 30));
-        assert!(rx.try_recv().is_err());
-        // CUP 25 is clamped to column 20 before reflow, not after it.
-        assert_eq!(controller.terminal.lock().grid()[Line(0)][Column(19)].c, 'X');
-    }
-
-    #[test]
-    fn ordinary_command_view_preserves_grid_cursor_and_chunk_boundaries() {
-        use crate::inline_content::CommandView;
-        struct Lens;
-        impl EventListener for Lens {
-            fn command_view(&self, shell: &str, line: &str) -> Option<CommandView> {
-                (shell == "pwsh:1" && line == "cat long.md")
-                    .then(|| CommandView { mime: "text/markdown".into(), title: line.into() })
-            }
-        }
-        let start = b"\x1b]1337;SetUserVar=pebrel_shell=cHdzaDox\x07\x1b]1337;SetUserVar=pebrel_command=cHdzaDoxCmNhdCBsb25nLm1k\x07\x1b]133;C\x07";
-        let output = "# 中文\r\n\r\nThis line is deliberately longer than the terminal grid width.\r\n1234567890123456789012345界suffix\r\n";
-        // 同一字节流会同时承载状态报告与原文，合并协议入口后不能重复消费或丢失其一。
-        for (previous, working, done) in [
-            ("", "", ""),
-            (
-                "\x1b]7501;state=done:id=previous\x07",
-                "\x1b]7501;state=working:id=task\x1b\\",
-                "\x1b]7501;state=done:id=task\x07",
-            ),
-        ] {
-            let wire = [
-                previous.as_bytes(),
-                start.as_slice(),
-                working.as_bytes(),
-                output.as_bytes(),
-                done.as_bytes(),
-                b"\x1b]133;D;0\x07\x1b]133;A\x07prompt>",
-            ]
-            .concat();
-            for split in 0..=wire.len() {
-                let mut term = Term::new(
-                    Config { scrolling_history: 0, ..Config::default() },
-                    &TermSize::new(24, 24),
-                    Lens,
-                );
-                let mut plain = Term::new(Config::default(), &TermSize::new(24, 24), VoidListener);
-                let mut stream = StreamProcessor::default();
-                stream.feed(&mut term, &Lens, &wire[..split]);
-                stream.feed(&mut term, &Lens, &wire[split..]);
-                StreamProcessor::default().feed(&mut plain, &VoidListener, &wire);
-                assert_eq!(term.grid().cursor.point, plain.grid().cursor.point);
-                let surface = &term.grid()[crate::index::Line(0)][crate::index::Column(0)]
-                    .inline_marker()
-                    .unwrap()
-                    .surface;
-                assert!(surface.has_grid_source());
-                // Native text markers require cleanup, not per-cell image lookup.
-                assert!(!term.grid().may_have_images());
-                let text = &surface.update_since(0).chunks[0].text;
-                assert_eq!(text, &output.replace("\r\n", "\n"));
-                assert_eq!(
-                    term.bounds_to_string(
-                        crate::index::Point::new(crate::index::Line(0), crate::index::Column(0)),
-                        term.grid().cursor.point
-                    ),
-                    plain.bounds_to_string(
-                        crate::index::Point::new(crate::index::Line(0), crate::index::Column(0)),
-                        plain.grid().cursor.point
-                    )
-                );
-                let records = term.program_statuses().iter().collect::<Vec<_>>();
-                if previous.is_empty() {
-                    assert!(records.is_empty());
-                } else {
-                    assert_eq!(records.len(), 2);
-                    assert!(
-                        records
-                            .iter()
-                            .find(|record| record.id == "previous")
-                            .unwrap()
-                            .result_acknowledged
-                    );
-                    let task = records.iter().find(|record| record.id == "task").unwrap();
-                    assert_eq!(task.state, crate::program_status::State::Done);
-                    assert!(!task.result_acknowledged);
-                }
-                let lifetime = Arc::downgrade(surface);
-                stream.feed(&mut term, &Lens, &b"\r\n".repeat(24));
-                assert!(lifetime.upgrade().is_none());
-                stream.feed(&mut term, &Lens, b"\x1bc");
-                assert!(lifetime.upgrade().is_none());
-                assert!(!term.grid().may_have_images());
-            }
-        }
-    }
-
-    #[test]
-    fn shell_return_preserves_the_shells_own_negotiated_protocol() {
-        use crate::term::TermMode;
-        let mut term = Term::new(
-            Config { kitty_keyboard: true, ..Config::default() },
-            &TermSize::new(20, 2),
-            VoidListener,
-        );
-        let mut stream = StreamProcessor::default();
-        stream.feed(
-            &mut term,
-            &VoidListener,
-            b"\x1b[=1u\x1b[?9001h\x1b[?2004h\x1b]133;A\x07\x1b]133;C\x07",
-        );
-        let baseline = *term.mode();
-        stream.feed(&mut term, &VoidListener, b"\x1b[>31u\x1b[?1000h\x1b[?1006h");
-        assert!(
-            term.mode().contains(TermMode::REPORT_ALL_KEYS_AS_ESC | TermMode::MOUSE_REPORT_CLICK)
-        );
-        stream.feed(&mut term, &VoidListener, b"\x1b]133;D;0\x07");
-        assert_eq!(*term.mode(), baseline);
-        stream.feed(&mut term, &VoidListener, b"\x1b[<u");
-        assert!(!term.mode().intersects(TermMode::KITTY_KEYBOARD_PROTOCOL));
-        assert!(term.mode().contains(TermMode::WIN32_INPUT_MODE | TermMode::BRACKETED_PASTE));
-    }
-
-    #[test]
-    fn shell_return_keeps_live_tui_modes_and_cleans_both_keyboard_stacks() {
-        use crate::term::TermMode;
-        let mut term = Term::new(
-            Config { kitty_keyboard: true, ..Config::default() },
-            &TermSize::new(20, 2),
-            VoidListener,
-        );
-        let mut stream = StreamProcessor::default();
-        stream.feed(
-            &mut term,
-            &VoidListener,
-            b"\x1b]133;A\x07\x1b]133;C\x07\x1b[>31u\x1b[?1049h\x1b[>31u\x1b[?1000h\x1b[?1006h",
-        );
-        let live = *term.mode();
-        // Embedded shells/prompts in an alternate-screen TUI are not a return
-        // to our primary-screen shell. Neither silence nor a resize ends it.
-        stream.feed(&mut term, &VoidListener, b"\x1b]133;A\x07\x1b]133;C\x07\x1b]133;D;0\x07");
-        stream.feed(&mut term, &VoidListener, b"");
-        term.resize(TermSize::new(24, 3));
-        assert_eq!(*term.mode(), live);
-        stream.feed(&mut term, &VoidListener, b"\x1b[?1049l\x1b]133;D;1\x07");
-        assert!(!term.mode().intersects(TermMode::KITTY_KEYBOARD_PROTOCOL | TermMode::MOUSE_MODE));
-        stream.feed(&mut term, &VoidListener, b"\x1b[?1049h");
-        assert!(
-            !term.mode().intersects(TermMode::KITTY_KEYBOARD_PROTOCOL),
-            "inactive stack must not resurrect leaked flags"
-        );
-    }
-
-    #[test]
-    fn shell_return_recovery_stays_in_wire_order_and_refreshes_each_command_baseline() {
-        use crate::term::TermMode;
-        let bytes = b"\x1b]133;A\x07\x1b]133;C\x07\x1b[>31u\x1b[?1000h\x1b]133;D;1\x07\x1b[=1u\x1b]133;A\x07\x1b]133;C\x07\x1b[>31u\x1b[?1006h\x1b]133;D;0\x07\x1b[>2u";
-        for split in 0..=bytes.len() {
-            let mut term = Term::new(
-                Config { kitty_keyboard: true, ..Config::default() },
-                &TermSize::new(20, 2),
-                VoidListener,
-            );
-            let mut stream = StreamProcessor::default();
-            stream.feed(&mut term, &VoidListener, &bytes[..split]);
-            stream.feed(&mut term, &VoidListener, &bytes[split..]);
-            assert!(term.mode().contains(TermMode::REPORT_EVENT_TYPES));
-            stream.feed(&mut term, &VoidListener, b"\x1b[<u");
-            assert_eq!(
-                *term.mode() & TermMode::KITTY_KEYBOARD_PROTOCOL,
-                TermMode::DISAMBIGUATE_ESC_CODES
-            );
-            assert!(!term.mode().intersects(TermMode::MOUSE_MODE | TermMode::SGR_MOUSE));
-        }
-    }
-
-    #[test]
-
-    fn disabling_automatic_command_views_preserves_ansi_and_skips_capture() {
-        use crate::index::{Column, Line};
-        use crate::inline_content::CommandView;
-        use crate::vte::ansi::{Color, NamedColor};
-        use std::cell::Cell;
-
-        struct Lens(Cell<bool>, Cell<usize>);
-        impl EventListener for Lens {
-            fn automatic_command_views_enabled(&self) -> bool {
-                self.0.get()
-            }
-            fn command_view(&self, _: &str, _: &str) -> Option<CommandView> {
-                self.1.set(self.1.get() + 1);
-                Some(CommandView { mime: "text/x-git-output".into(), title: "git status".into() })
-            }
-        }
-
-        for (start_enabled, end_enabled) in [(false, false), (false, true), (true, false)] {
-            let host = Lens(Cell::new(start_enabled), Cell::new(0));
-            let mut term = Term::new(
-                Config::default(),
-                &TermSize::new(80, 24),
-                Lens(Cell::new(true), Cell::new(0)),
-            );
-            let mut stream = StreamProcessor::default();
-            stream.feed(
-                &mut term,
-                &host,
-                b"\x1b]1337;SetUserVar=pebrel_shell=cHdzaDox\x07\x1b]1337;SetUserVar=pebrel_command=cHdzaDoxCmdpdCBzdGF0dXM=\x07\x1b]133;C\x07\x1b[32mstaged\x1b[0m\r\n\x1b[31mchanged\x1b[0m\r\n",
-            );
-            host.0.set(end_enabled);
-            stream.feed(&mut term, &host, b"\x1b]133;D;0\x07prompt>");
-
-            assert_eq!(host.1.get(), usize::from(start_enabled));
-            for (line, text, color) in
-                [(Line(0), "staged", NamedColor::Green), (Line(1), "changed", NamedColor::Red)]
-            {
-                assert_eq!(
-                    term.line_to_string(line, Column(0)..term.last_column(), false).trim(),
-                    text
-                );
-                let first = &term.grid()[line][Column(0)];
-                assert_eq!(first.fg, Color::Named(color));
-                assert!(first.inline_marker().is_none());
-            }
-        }
-    }
-
-    #[test]
-    fn ordinary_command_view_leaves_failed_or_interactive_output_plain() {
-        struct Lens;
-        impl EventListener for Lens {
-            fn command_view(&self, _: &str, _: &str) -> Option<crate::inline_content::CommandView> {
-                Some(crate::inline_content::CommandView {
-                    mime: "text/markdown".into(),
-                    title: "cat".into(),
-                })
-            }
-        }
-        let start = b"\x1b]1337;SetUserVar=pebrel_shell=cHdzaDox\x07\x1b]1337;SetUserVar=pebrel_command=cHdzaDoxCmNhdCBsb25nLm1k\x07\x1b]133;C\x07";
-        for suffix in [
-            b"error\r\n\x1b]133;D;1\x07".as_slice(),
-            b"\x1b[?1049hfull screen\x1b[?1049l\r\n\x1b]133;D;0\x07",
-            b"partial\x1b]133;D;0\x07",
-        ] {
-            let mut term = Term::new(Config::default(), &TermSize::new(80, 24), Lens);
-            StreamProcessor::default().feed(&mut term, &Lens, &[start.as_slice(), suffix].concat());
-            assert!((term.topmost_line().0..=term.bottommost_line().0).all(|row| {
-                term.grid()[crate::index::Line(row)][crate::index::Column(0)]
-                    .inline_marker()
-                    .is_none()
-            }));
-        }
-    }
-
-    #[test]
-    fn native_content_grows_in_wire_order_and_rejects_non_column_zero() {
-        use crate::index::{Column, Line, Point};
-        use crate::inline_content::Packet;
-        let mut terminal = Term::new(Config::default(), &TermSize::new(80, 24), VoidListener);
-        let mut stream = StreamProcessor::default();
-        let begin = Packet::Begin {
-            wire_id: 7,
-            rows: 8,
-            mime: "text/plain".into(),
-            title: "compact".into(),
-        };
-        stream.feed(&mut terminal, &VoidListener, begin.encode().as_bytes());
-        let surface = terminal.grid()[Point::new(Line(0), Column(0))]
-            .inline_marker()
-            .unwrap()
-            .surface
-            .clone();
-        assert_eq!(surface.rows(), 1);
-        stream.feed(&mut terminal, &VoidListener, b"\r\nx");
-        stream.feed(
-            &mut terminal,
-            &VoidListener,
-            Packet::Place { wire_id: 7, row: 1 }.encode().as_bytes(),
-        );
-        assert_eq!(surface.rows(), 1);
-        stream.feed(&mut terminal, &VoidListener, b"\r");
-        for row in 1..4 {
-            let wire = format!(
-                "{}\r\n{}",
-                Packet::Place { wire_id: 7, row }.encode(),
-                Packet::Append { wire_id: 7, text: "part".into() }.encode()
-            );
-            for byte in wire.as_bytes() {
-                stream.feed(&mut terminal, &VoidListener, &[*byte]);
-            }
-            assert_eq!(surface.rows(), row + 1);
-        }
-        stream.feed(
-            &mut terminal,
-            &VoidListener,
-            Packet::End { wire_id: 7, code: 0 }.encode().as_bytes(),
-        );
-        stream.feed(&mut terminal, &VoidListener, b"after");
-        for row in 0..4 {
-            assert_eq!(
-                terminal.grid()[Point::new(Line(row), Column(0))].inline_marker().unwrap().row,
-                row as u16
-            );
-        }
-        assert_eq!(terminal.grid()[Point::new(Line(4), Column(0))].c, 'a');
-    }
-
-    #[test]
-    fn native_content_survives_split_frames_and_reflow_without_cell_growth() {
-        use crate::index::{Column, Line, Point};
-        use crate::inline_content::{Packet, Status};
-        let packets = [
-            Packet::Begin {
-                wire_id: 55,
-                rows: 8,
-                mime: "text/markdown".into(),
-                title: "结果".into(),
-            },
-            Packet::Append { wire_id: 55, text: "# 中文\nhello".into() },
-            Packet::End { wire_id: 55, code: 0 },
-        ];
-        let mut wire = packets[0].encode();
-        for row in 1..8 {
-            wire.push_str("\r\n");
-            wire.push_str(&Packet::Place { wire_id: 55, row }.encode());
-        }
-        wire.push_str("\r\n");
-        wire.extend(packets[1..].iter().map(Packet::encode));
-        for (stride, synchronized) in [(1, false), (2, true), (7, true), (wire.len(), false)] {
-            let mut terminal = Term::new(Config::default(), &TermSize::new(80, 24), VoidListener);
-            let mut stream = StreamProcessor::default();
-            if synchronized {
-                stream.feed(&mut terminal, &VoidListener, b"\x1b[?2026h");
-            }
-            stream.feed(&mut terminal, &VoidListener, b"long prefix before content\r\n");
-            for chunk in wire.as_bytes().chunks(stride) {
-                stream.feed(&mut terminal, &VoidListener, chunk);
-            }
-            if synchronized {
-                stream.feed(&mut terminal, &VoidListener, b"\x1b[?2026l");
-            }
-            stream.feed(&mut terminal, &VoidListener, b"after");
-            let marker =
-                terminal.grid()[Point::new(Line(1), Column(0))].inline_marker().unwrap().clone();
-            assert_eq!(marker.surface.update_since(0).chunks[0].text, "# 中文\nhello");
-            assert_eq!(marker.surface.update_since(0).status, Status::Finished(0));
-            for width in [10, 120, 2, 80] {
-                terminal.resize(TermSize::new(width, 24));
-                let markers: Vec<_> = (terminal.topmost_line().0..=terminal.bottommost_line().0)
-                    .filter_map(|line| {
-                        terminal.grid()[Point::new(Line(line), Column(0))].inline_marker()
-                    })
-                    .collect();
-                assert_eq!(markers.len(), 8, "width {width}");
-                assert!(markers.iter().all(|m| m.surface.id == marker.surface.id));
-            }
-            stream.feed(&mut terminal, &VoidListener, b"\x1bc");
-            assert!((terminal.topmost_line().0..=terminal.bottommost_line().0).all(|line| {
-                terminal.grid()[Point::new(Line(line), Column(0))].inline_marker().is_none()
-            }));
-        }
-    }
-
-    #[test]
-    fn animation_snapshots_cannot_observe_a_partial_synchronized_update() {
-        use crate::render::{RenderSnapshot, SnapshotConfig};
-        let mut term = Term::new(Config::default(), &TermSize::new(20, 2), VoidListener);
-        let mut stream = StreamProcessor::default();
-        let cfg = SnapshotConfig { rows: 2, cols: 20 };
-        stream.feed(&mut term, &VoidListener, b"old");
-        let before = RenderSnapshot::capture(&term, &cfg);
-        for bytes in [b"\x1b[?20".as_slice(), b"26h\r", b"new", b"\x1b[10G", b"\x1b[?2026"] {
-            stream.feed(&mut term, &VoidListener, bytes);
-            // Animation frames read the grid even without a Wakeup.
-            let frame = RenderSnapshot::capture(&term, &cfg);
-            assert_eq!(frame.cursor.as_ref().unwrap().col, before.cursor.as_ref().unwrap().col);
-            assert_eq!(term.grid()[Line(0)][Column(0)].c, 'o');
-        }
-        stream.feed(&mut term, &VoidListener, b"l");
-        assert_eq!(RenderSnapshot::capture(&term, &cfg).cursor.unwrap().col, 9);
-        assert_eq!(term.grid()[Line(0)][Column(0)].c, 'n');
-        stream.feed(&mut term, &VoidListener, b"\x1b[?2026h\rtimeout");
-        assert_eq!(term.grid()[Line(0)][Column(0)].c, 'n');
-        stream.stop_sync(&mut term);
-        assert_eq!(term.grid()[Line(0)][Column(0)].c, 't');
-    }
-
-    #[test]
-    fn synchronized_output_has_a_network_tolerant_deadline_and_bounded_buffer() {
-        let mut term = Term::new(Config::default(), &TermSize::new(20, 2), VoidListener);
-        let mut stream = StreamProcessor::default();
-        let started = Instant::now();
-        stream.feed(&mut term, &VoidListener, b"old\x1b[?2026h");
-        let deadline = stream.next_sync_timeout().unwrap();
-        assert!(deadline >= started + Duration::from_secs(1));
-        assert!(deadline <= Instant::now() + Duration::from_secs(1));
-        stream.feed(&mut term, &VoidListener, b"\rnew");
-        assert_eq!(stream.next_sync_timeout(), Some(deadline));
-        assert_eq!(term.grid()[Line(0)][Column(0)].c, 'o');
-        stream.feed(&mut term, &VoidListener, b"\x1b[?2026l");
-        assert!(stream.next_sync_timeout().is_none());
-        assert_eq!(term.grid()[Line(0)][Column(0)].c, 'n');
-
-        stream.feed(&mut term, &VoidListener, b"\x1b[?2026h");
-        // The existing parser cap still forces progress when a producer never
-        // ends a large update. A longer watchdog must not remove that cap.
-        stream.feed(&mut term, &VoidListener, &vec![b'x'; 2 * 1024 * 1024]);
-        assert!(stream.next_sync_timeout().is_none());
-        assert_eq!(stream.sync_bytes_count(), 0);
-        assert_eq!(term.grid()[Line(0)][Column(0)].c, 'x');
-    }
-
-    #[test]
-    fn authenticated_hook_frames_survive_every_chunk_boundary_and_reject_other_panes() {
-        #[derive(Clone, Default)]
-        struct Listener(std::sync::Arc<std::sync::Mutex<Vec<Vec<u8>>>>);
-        impl EventListener for Listener {
-            fn send_event(&self, event: Event) {
-                if let Event::AiHookEnvelope(envelope) = event {
-                    self.0.lock().unwrap().push(envelope);
-                }
-            }
-        }
-        // Base64 for a small envelope; authentication is checked before delivery.
-        let frame = b"\x1b]777;nebula-hook;0123456789abcdef0123456789abcdef;bmVidWxhLWhvb2svMSBzb3VyY2U9Y29kZXgKe30=\x07";
-        for token in [
-            None,
-            Some("ffffffffffffffffffffffffffffffff"),
-            Some("0123456789abcdef0123456789abcdef"),
-        ] {
-            for split in 0..=frame.len() {
-                let listener = Listener::default();
-                let mut terminal =
-                    Term::new(Config::default(), &TermSize::new(80, 24), listener.clone());
-                let mut stream = StreamProcessor::default();
-                if let Some(token) = token {
-                    stream.set_remote_hook_token(token.into());
-                }
-                stream.feed(&mut terminal, &listener, &frame[..split]);
-                stream.feed(&mut terminal, &listener, &frame[split..]);
-                let events = listener.0.lock().unwrap();
-                if token == Some("0123456789abcdef0123456789abcdef") {
-                    assert_eq!(events.as_slice(), [b"nebula-hook/1 source=codex\n{}".to_vec()]);
-                } else {
-                    assert!(events.is_empty());
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn empty_prompt_zone_requires_adjacent_markers_across_reads() {
-        #[derive(Clone, Default)]
-        struct Listener(Arc<std::sync::Mutex<Vec<bool>>>);
-        impl EventListener for Listener {
-            fn send_event(&self, event: Event) {
-                if let Event::CommandDone { empty_prompt_zone, .. } = event {
-                    self.0.lock().unwrap().push(empty_prompt_zone);
-                }
-            }
-        }
-        let bytes = b"\x1b]133;B\x07\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;D;0\x07\x1b]133;B\x07x\x1b]133;C\x07\x1b]133;D;0\x07\x1b]133;B\x07\x1b]133;C\x07x\x1b]133;D;0\x07";
-        for split in 0..=bytes.len() {
-            let listener = Listener::default();
-            let mut term = Term::new(Config::default(), &TermSize::new(40, 8), listener.clone());
-            let mut stream = StreamProcessor::default();
-            stream.feed(&mut term, &listener, &bytes[..split]);
-            stream.feed(&mut term, &listener, &bytes[split..]);
-            assert_eq!(*listener.0.lock().unwrap(), [true, false, false, false], "split {split}");
-        }
-    }
-
-    #[test]
-    fn shell_identity_cwd_and_title_keep_wire_order_across_chunk_boundaries() {
-        #[derive(Clone, Default)]
-        struct Listener(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
-        impl EventListener for Listener {
-            fn send_event(&self, event: Event) {
-                let label = match event {
-                    Event::UserVar { value, .. } => format!("shell:{value}"),
-                    Event::CwdReport(cwd) => format!("cwd:{cwd}"),
-                    Event::Title(title) => format!("title:{title}"),
-                    _ => return,
-                };
-                self.0.lock().unwrap().push(label);
-            }
-        }
-        let bytes = b"\x1b]1337;SetUserVar=pebrel_shell=cmVtb3Rl\x07\x1b]7;file://box/remote\x07\x1b]2;remote\x07\x1b]1337;SetUserVar=pebrel_shell=bG9jYWw=\x07\x1b]7;file://localhost/local\x07";
-        for split in 0..=bytes.len() {
-            let listener = Listener::default();
-            let size = TermSize::new(80, 24);
-            let mut terminal = Term::new(Config::default(), &size, listener.clone());
-            let mut stream = StreamProcessor::default();
-            stream.feed(&mut terminal, &listener, &bytes[..split]);
-            stream.feed(&mut terminal, &listener, &bytes[split..]);
-            assert_eq!(
-                *listener.0.lock().unwrap(),
-                ["shell:remote", "cwd:/remote", "title:remote", "shell:local", "cwd:/local"],
-                "split at {split}"
-            );
-        }
-    }
-
-    #[test]
-    fn semantic_input_boundary_survives_chunking_and_scrolling() {
-        use crate::index::{Column, Line, Point};
-
-        let bytes = b"\x1b]133;A\x07[first]\r\n>\x1b]133;B\x07pause";
-        for split in 0..=bytes.len() {
-            let mut terminal = Term::new(Config::default(), &TermSize::new(20, 2), VoidListener);
-            let mut stream = StreamProcessor::default();
-            stream.feed(&mut terminal, &VoidListener, &bytes[..split]);
-            stream.feed(&mut terminal, &VoidListener, &bytes[split..]);
-            assert_eq!(terminal.nebula_prompt_input_point(), Some(Point::new(Line(1), Column(1))));
-            stream.feed(&mut terminal, &VoidListener, b"\r\n");
-            assert_eq!(terminal.nebula_prompt_input_point(), Some(Point::new(Line(0), Column(1))));
-            stream.feed(&mut terminal, &VoidListener, b"\x1b]133;C\x07");
-            assert_eq!(terminal.nebula_prompt_input_point(), None);
-        }
-    }
-
-    #[test]
-    fn input_boundaries_require_a_prompt_and_do_not_survive_reflow_or_reset() {
-        let mut terminal = Term::new(Config::default(), &TermSize::new(20, 2), VoidListener);
-        let mut stream = StreamProcessor::default();
-        stream.feed(&mut terminal, &VoidListener, b"\x1b]133;B\x07");
-        assert_eq!(terminal.nebula_prompt_input_point(), None);
-        for ending in [b"\x1bc".as_slice(), b"\x1b]133;D;0\x07", b"\x1b]133;A\x07"] {
-            stream.feed(&mut terminal, &VoidListener, b"\x1b]133;A\x07\x1b]133;B\x07");
-            assert!(terminal.nebula_prompt_input_point().is_some());
-            stream.feed(&mut terminal, &VoidListener, ending);
-            assert_eq!(terminal.nebula_prompt_input_point(), None);
-        }
-        stream.feed(&mut terminal, &VoidListener, b"\x1b]133;A\x07\x1b]133;B\x07");
-        terminal.resize(TermSize::new(10, 2));
-        assert_eq!(terminal.nebula_prompt_input_point(), None);
-    }
-
-    #[test]
-    fn shell_semantic_events_track_the_active_prompt() {
-        let size = TermSize::new(80, 24);
-        let mut terminal = Term::new(Config::default(), &size, VoidListener);
-        let listener = VoidListener;
-        let mut stream = StreamProcessor::default();
-
-        stream.feed(&mut terminal, &listener, b"\x1b]133;A\x07custom prompt :: ");
-        assert!(terminal.nebula_prompt_active());
-
-        stream.feed(&mut terminal, &listener, b"\x1b]133;C\x07");
-        assert!(!terminal.nebula_prompt_active());
-
-        stream.feed(&mut terminal, &listener, b"\x1b]133;A\x07next prompt :: ");
-        assert!(terminal.nebula_prompt_active());
-
-        stream.feed(&mut terminal, &listener, b"\x1b]133;D;0\x07");
-        assert!(!terminal.nebula_prompt_active());
-    }
-}
+#[cfg(test)]
+mod tests;
 
 #[cfg(all(test, unix))]
 #[path = "event_loop/sync_tests.rs"]

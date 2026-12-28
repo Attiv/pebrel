@@ -5,6 +5,7 @@ mod activity_tests;
 mod agent_activity;
 mod ai_prediction;
 mod ai_search;
+mod answer;
 mod application_mouse;
 mod bell;
 mod broadcast;
@@ -455,7 +456,7 @@ pub struct TerminalView {
     scrollbar_hovered: bool,
     scrollbar_visibility: pebrel_settings::ScrollbarVisibility,
     origin: Point<Pixels>,
-    cell_width: Pixels,
+    pub(super) cell_width: Pixels,
     pub(super) line_height: Pixels,
     cols: usize,
     rows: usize,
@@ -531,7 +532,7 @@ pub struct TerminalView {
     last_output_frame: Option<std::time::Instant>,
     /// 在途的输出尾帧定时器（间隔内批次的补帧）。
     output_trailing_frame: Option<gpui::Task<()>>,
-    _cursor_blink_subscriptions: [gpui::Subscription; 3],
+    _cursor_blink_subscriptions: [gpui::Subscription; 4],
     _history_subscription: gpui::Subscription,
     /// 最近一次由设置页下发的默认样式。只在它真正变化时清理 shell 的
     /// DECSCUSR/DEC mode 12 覆盖，避免无关设置变更打断 vim 等程序光标。
@@ -620,6 +621,10 @@ impl TerminalView {
         cx: &App,
     ) -> (Pixels, Pixels) {
         typography::startup_cell_metrics_at_scale(scale, cx)
+    }
+
+    pub(in crate::gpui_shell) fn output_visible(&self) -> bool {
+        self.output_visible
     }
 
     pub(super) fn effect_output_visible(&self) -> bool {
@@ -1424,6 +1429,7 @@ impl TerminalView {
     }
 
     fn track_encoded_key(&mut self, ks: &gpui::Keystroke, mode: &TermMode, cx: &mut Context<Self>) {
+        self.path_drop.observe_key(ks);
         self.image_paste.observe_key(ks);
         if self.marked_text.is_some()
             || (mode.contains(TermMode::ALT_SCREEN) && !self.shell_input_screen())
@@ -1785,10 +1791,18 @@ impl gpui::EntityInputHandler for TerminalView {
             self.unmark_text(window, cx);
             return;
         }
-        if self.answer_reader.is_some() || !self.focus_handle.is_focused(window) {
+        // The focus handle can remain selected while the native window is
+        // inactive. A delayed preedit cannot acquire ownership in that gap.
+        if self.answer_reader.is_some()
+            || !window.is_window_active()
+            || !self.focus_handle.is_focused(window)
+        {
             return;
         }
         self.invalidate_ai_prediction();
+        // Starting preedit changes the insertion owner even if it is later
+        // cancelled and the PTY never receives a byte.
+        self.image_paste.clipboard_retry = None;
         if self.marked_text.as_deref() != Some(new_text) {
             self.marked_text = Some(new_text.to_owned());
             self.restart_cursor_blink(cx);
@@ -1957,34 +1971,6 @@ impl Render for TerminalView {
             root = root.child(search);
         }
         root.into_any_element()
-    }
-}
-
-impl TerminalView {
-    fn open_answer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.clear_output_hover(cx);
-        self.reading.cancel_query();
-        self.reading.cancel_copy();
-        self.reading.panel = None;
-        let Some(snapshot) = self.answers.latest.clone() else { return };
-        let reader = cx.new(|cx| super::answer_reader::AnswerReader::new(snapshot, cx));
-        if self.agent_activity.status() == crate::ai_agents::AgentStatus::Blocked {
-            reader.update(cx, |reader, cx| reader.needs_attention(cx));
-        }
-        cx.subscribe_in(
-            &reader,
-            window,
-            |view, _, _: &super::answer_reader::ReaderEvent, window, cx| {
-                view.answer_reader = None;
-                window.focus(&view.focus_handle, cx);
-                cx.notify();
-            },
-        )
-        .detach();
-        let focus = reader.read(cx).focus_handle.clone();
-        window.focus(&focus, cx);
-        self.answer_reader = Some(reader);
-        cx.notify();
     }
 }
 

@@ -64,7 +64,7 @@ def expected_asset_names(version: str) -> tuple[str, ...]:
     arm_mac_only = version_parts in (
         (2, 5, 1), (2, 5, 3), (2, 5, 6), (2, 5, 7), (2, 5, 8), (2, 5, 9),
         (2, 6, 0), (2, 6, 1), (2, 6, 3), (2, 6, 5), (2, 6, 6), (2, 6, 7),
-        (2, 6, 8), (2, 6, 82), (2, 7, 0),
+        (2, 6, 8), (2, 6, 82), (2, 7, 0), (2, 7, 2),
     )
     if arm_mac_only or version_parts in ((2, 4, 0), (2, 5, 0)):
         names = tuple(name for name in names if "-windows-" in name or "-macos-" in name)

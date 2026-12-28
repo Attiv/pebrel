@@ -177,6 +177,7 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
   空格分隔的关键词需同时匹配，搜索不区分大小写；启动入口现与主机页使用相同的搜索字段。
 - 保存主机、读取 SSH 配置别名、设置代理与跳板，支持私钥和交互式认证，并验证主机密钥。
 - 对信任的主机设置 `ForwardAgent yes`，允许远端 Shell 向本机系统 SSH 代理请求签名。此功能默认关闭。
+- SSH 直连按 OpenSSH 配置中的 `BindAddress` 指定源地址，或按 `BindInterface` 指定网卡。
 - 读取 OpenSSH 配置中的 TCP `RemoteForward` 规则。转发被拒绝或端口冲突时会提示，Shell 仍可使用；设置 `ExitOnForwardFailure yes` 后，转发失败会中止本次连接。
 - SSH 分屏会连接同一主机，并在已知时继承远端目录。按 `F2` 可重命名 SFTP 文件或文件夹。
 - SFTP 文件浏览、上传下载、文件夹传输、进度显示与取消；支持 Ctrl/Shift 选择后批量下载，
@@ -232,6 +233,7 @@ Tab 打开列表，再次按 Tab 轮换候选，Enter 插入选中项但不执�
 ### 原生、可配置的界面
 
 - GPU 加速的 GPUI 界面、浅色与深色主题、背景及不透明度设置。
+- 可在 Windows、macOS 和 Linux X11 上使用 `pebrel ctl shot` 截取 Pebrel 窗口；用 `--before` 生成并排对照图，或用 `--highlight` 标注更新条目，截图不会自动脱敏。可通过 `pebrel tab color` 或 Runtime API 即时设置标签颜色。
 - 应用图标配色与十一种界面语言，未翻译内容回退英文。
 - 工作区对话框、命令操作反馈、Git/SVN 控件与默认通知随所选语言显示；切换语言保留
   命令搜索内容与选区。详见[多语言说明](docs/internationalization.md)。
