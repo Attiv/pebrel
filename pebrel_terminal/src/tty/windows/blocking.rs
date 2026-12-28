@@ -364,7 +364,7 @@ mod tests {
         assert!(yielded, "locked piper fairness did not yield within the bounded probe");
         drop(reader);
         assert!(writer.is_closed());
-        assert_eq!(writer.write_all(b"x").unwrap_err().kind(), io::ErrorKind::WriteZero);
+        assert_eq!(writer.write_all(b"x").unwrap_err().kind(), io::ErrorKind::BrokenPipe);
     }
 
     /// 「给一批就静默」的源：`recv` 阻塞住读线程，精确复刻 AI CLI 打完一轮
